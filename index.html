@@ -1,0 +1,4837 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thermo Powder - 温度・圧力のパウダーゲーム</title>
+<script src="https://cdn.jsdelivr.net/npm/planck@1.5.1/dist/planck.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0d13;
+    --bg2: #10131b;
+    --panel: #151924;
+    --panel2: #1b2030;
+    --line: #262c3d;
+    --line2: #343c52;
+    --text: #e7e9f0;
+    --muted: #8b92a7;
+    --accent: #4da3ff;
+    --accent2: #2a6fd6;
+    --danger: #ff5a4f;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -200px, #162038 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  button { font-family: inherit; }
+  kbd {
+    display: inline-block;
+    min-width: 18px;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-family: ui-monospace, Consolas, monospace;
+    color: #cfd5e6;
+    background: #232a3c;
+    border: 1px solid var(--line2);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  .app { height: 100vh; display: flex; flex-direction: column; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    background: rgba(16, 19, 27, .85);
+    border-bottom: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: 4px; }
+  .logo {
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    font-size: 18px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #ff7a3d, #4da3ff);
+    box-shadow: 0 4px 14px rgba(77, 163, 255, .25);
+  }
+  .title { font-weight: 700; font-size: 15px; letter-spacing: .02em; }
+  .subtitle { font-size: 11px; color: var(--muted); }
+  .tb-group { display: flex; align-items: center; gap: 6px; }
+  .tb-label { font-size: 11px; color: var(--muted); margin-right: 2px; }
+  .spacer { flex: 1; }
+  .stat {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stat b { color: var(--text); font-weight: 600; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line2);
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s, transform .05s;
+  }
+  .btn:hover { background: #222941; border-color: #46506b; }
+  .btn:active { transform: translateY(1px); }
+  .btn.icon { width: 30px; padding: 0; font-size: 13px; }
+  .btn.primary { background: var(--accent2); border-color: var(--accent); }
+  .btn.primary:hover { background: #3480ea; }
+  .btn.danger:hover { border-color: var(--danger); color: #ffd6d3; }
+  .btn.on { background: #1f4d36; border-color: #3ddc84; color: #d9ffe9; }
+  .btn.wide { width: 100%; margin-top: 8px; }
+  .btn.attn { border-color: #ffb648; animation: pulse 1.6s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 182, 72, .55); }
+    70% { box-shadow: 0 0 0 8px rgba(255, 182, 72, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 182, 72, 0); }
+  }
+
+  .seg {
+    display: inline-flex;
+    background: var(--bg2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.active { background: var(--panel2); color: var(--text); box-shadow: 0 0 0 1px var(--line2) inset; }
+  .seg.sm button { padding: 4px 9px; font-size: 11px; }
+
+  /* ---------- Layout ---------- */
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr) 292px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #2e354a transparent;
+  }
+  .panel.left { display: flex; flex-direction: column; overflow: hidden; }
+  .panel-head { padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
+  .panel-title { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #c9cfdf; margin-bottom: 8px; }
+  .search {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    background: var(--bg2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 7px;
+    outline: none;
+    font-size: 12px;
+  }
+  .search:focus { border-color: var(--accent); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .tab {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: #1d3150; border-color: var(--accent); color: #dbeaff; }
+
+  .palette { padding: 6px 12px 14px; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: #2e354a transparent; }
+  .pgroup-title {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 10px 0 6px;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pgroup-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tile {
+    display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+    padding: 5px;
+    background: var(--panel2);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    transition: background .12s, border-color .12s, transform .08s;
+  }
+  .tile:hover { background: #222941; border-color: var(--line2); transform: translateY(-1px); }
+  .tile.active { border-color: var(--accent); background: #1b2c47; box-shadow: 0 0 0 1px var(--accent) inset; }
+  .tsw { height: 22px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, .08); }
+  .tsw.ticon { display: grid; place-items: center; background: #11151f; font-size: 14px; }
+  .tsw.tsvg { display: grid; place-items: center; }
+  .tsw svg { width: 14px; height: 14px; }
+  .card-sw svg { width: 22px; height: 22px; }
+  .scene-btn .ic-svg { width: 18px; height: 18px; margin: 3px 0 2px; }
+  .tnm { font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- Center ---------- */
+  .center { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .canvas-wrap {
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--line2);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(77, 163, 255, .05);
+    background: #000;
+  }
+  canvas#view {
+    width: 100%; height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    cursor: none;
+    touch-action: none;
+  }
+  .hud {
+    position: absolute; left: 10px; top: 10px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 6px 11px;
+    font-size: 12px;
+    background: rgba(9, 11, 17, .72);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 8px;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  .hud.show { opacity: 1; }
+  .hud .hsw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -2px; margin-right: 5px; border: 1px solid rgba(255,255,255,.2); }
+  .hud .dim { color: var(--muted); }
+  .hud .aq { color: #9fd3ff; }
+  .badge {
+    position: absolute; right: 10px; top: 10px;
+    padding: 5px 10px;
+    font-size: 12px;
+    background: rgba(255, 180, 40, .15);
+    color: #ffd27a;
+    border: 1px solid rgba(255, 180, 40, .4);
+    border-radius: 8px;
+    pointer-events: none;
+    display: none;
+  }
+  .badge.show { display: block; }
+  .gbadge {
+    position: absolute; left: 10px; bottom: 10px;
+    display: flex; align-items: center; gap: 7px;
+    padding: 4px 10px;
+    font-size: 11px;
+    background: rgba(9, 11, 17, .72);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 8px;
+    pointer-events: none;
+    color: #c9cfdf;
+  }
+  .gbadge .garrow { display: inline-block; font-size: 15px; color: #ffd27a; transition: transform .2s; }
+  .legend {
+    height: 44px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: 12px;
+    color: #c9cfdf;
+  }
+  .lg-title { font-weight: 700; white-space: nowrap; }
+  .lg-bar { flex: 1; min-width: 0; }
+  .lg-grad { height: 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,.1); }
+  .lg-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .lg-note { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- Right panel ---------- */
+  .panel.right { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: linear-gradient(180deg, #1c2233, #171b27);
+    border: 1px solid var(--line2);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .card-head { display: flex; gap: 11px; align-items: center; }
+  .card-sw {
+    width: 46px; height: 46px; flex: none;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,.15);
+    display: grid; place-items: center;
+    font-size: 22px;
+  }
+  .card-name { font-size: 16px; font-weight: 700; }
+  .card-cat { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .card-desc { font-size: 12px; line-height: 1.6; color: #c9cfdf; margin-top: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .chip {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: #121621;
+    border: 1px solid var(--line2);
+    color: #b9c0d3;
+  }
+  .chip.hl { background: rgba(77, 163, 255, .1); border-color: rgba(77, 163, 255, .4); color: #cfe4ff; }
+  .chip.warn { background: rgba(255, 90, 79, .1); border-color: rgba(255, 90, 79, .45); color: #ffd0cc; }
+  .chip.life { background: rgba(61, 220, 132, .1); border-color: rgba(61, 220, 132, .45); color: #d4ffe6; }
+
+  .sec { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+  .sec-title { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+  .field { margin: 9px 0; }
+  .field-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: #c9cfdf; }
+  .field-head .val { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+  .field.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #c9cfdf; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 5px;
+    background: #2a3042;
+    border-radius: 5px;
+    outline: none;
+    margin: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,.5);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-track { background: transparent; }
+  .r-amb { background: linear-gradient(90deg, #2a5cff, #2a3042 45%, #2a3042 55%, #ff8a3d); }
+  .r-hot { background: linear-gradient(90deg, #4a2414, #ff6a20 60%, #fff1c4); }
+  .r-cold { background: linear-gradient(90deg, #b07dff, #2a6bff 50%, #9ad8ff); }
+  .r-vol { background: linear-gradient(90deg, #1f5f3a, #3ddc84 60%, #ffd23f); }
+  .r-hot::-webkit-slider-thumb { border-color: #ff7a3d; }
+  .r-cold::-webkit-slider-thumb { border-color: #5aa0ff; }
+  .r-vol::-webkit-slider-thumb { border-color: #3ddc84; }
+
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #2a3042; border-radius: 20px; cursor: pointer; transition: .2s; }
+  .switch span::before {
+    content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+    background: #cfd3df; border-radius: 50%; transition: .2s;
+  }
+  .switch input:checked + span { background: var(--accent2); }
+  .switch input:checked + span::before { transform: translateX(16px); background: #fff; }
+
+  .snd-meter { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .snd-meter #sndState { min-width: 92px; }
+  .meter { flex: 1; height: 6px; background: #2a3042; border-radius: 4px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3ddc84, #ffd23f 70%, #ff5a4f); transition: width .06s linear; }
+
+  .scene-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .scene-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 2px;
+    background: var(--panel2);
+    border: 1px solid var(--line2);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .scene-btn:hover { border-color: var(--accent); background: #1d2b44; }
+  .scene-btn .ic { font-size: 18px; }
+
+  /* ---------- Toast & Modal ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 26px;
+    transform: translate(-50%, 20px);
+    max-width: 92vw;
+    padding: 9px 16px;
+    background: rgba(24, 30, 46, .95);
+    border: 1px solid var(--line2);
+    border-radius: 9px;
+    font-size: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .modal {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(4, 6, 10, .65);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    display: none; place-items: center;
+    z-index: 60;
+  }
+  .modal.show { display: grid; }
+  .modal-box {
+    width: min(620px, 92vw);
+    max-height: 86vh; overflow: auto;
+    background: var(--panel);
+    border: 1px solid var(--line2);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .modal-body { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .keys { border-collapse: collapse; font-size: 12px; width: 100%; }
+  .keys td { padding: 4px 0; vertical-align: top; }
+  .keys td:first-child { padding-right: 10px; white-space: nowrap; }
+  .tips { font-size: 12px; line-height: 1.7; color: #c9cfdf; }
+  .tips ul { margin: 6px 0 0; padding-left: 18px; }
+
+  @media (max-width: 1100px) {
+    body { overflow: auto; }
+    .app { height: auto; min-height: 100vh; }
+    .main { grid-template-columns: 1fr; }
+    .panel.left { max-height: 340px; }
+    .center { order: -1; }
+    .modal-body { grid-template-columns: 1fr; }
+    .subtitle { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🌡️</div>
+      <div>
+        <div class="title">Thermo Powder</div>
+        <div class="subtitle">温度・圧力・水圧のパウダーゲーム</div>
+      </div>
+    </div>
+    <div class="tb-group">
+      <button class="btn icon primary" id="pauseBtn" title="一時停止 / 再開 (Space)">⏸</button>
+      <button class="btn icon" id="stepBtn" title="1コマ進める (.)">⏭</button>
+      <div class="seg sm" id="speedSeg" title="シミュレーション速度"></div>
+    </div>
+    <div class="tb-group">
+      <span class="tb-label">表示</span>
+      <div class="seg" id="modeSeg"></div>
+    </div>
+    <div class="tb-group">
+      <span class="tb-label">重力</span>
+      <div class="seg" id="gravSeg"></div>
+      <button class="btn" id="sensorBtn" title="スマホの傾きで重力の向きを変える">📱 傾き</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="stat"><b id="fpsV">0</b> FPS</div>
+    <div class="stat"><b id="cntV">0</b> 粒子</div>
+    <div class="stat">🐾 <b id="lifeV">0</b></div>
+    <div class="stat" title="Box2D 剛体の数"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;opacity:.85"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><b id="rbV">0</b> 剛体</div>
+    <button class="btn danger" id="clearBtn" title="全消去">🗑 全消去</button>
+    <button class="btn icon attn" id="soundBtn" title="サウンド ON/OFF (M)">🔊</button>
+    <button class="btn icon" id="helpBtn" title="操作ガイド (H)">?</button>
+  </header>
+
+  <main class="main">
+    <aside class="panel left">
+      <div class="panel-head">
+        <div class="panel-title">マテリアル</div>
+        <input class="search" id="search" type="text" placeholder="🔍 検索（/ キー）">
+        <div class="tabs" id="tabs"></div>
+      </div>
+      <div class="palette" id="palette"></div>
+    </aside>
+
+    <section class="center" id="center">
+      <div class="canvas-wrap" id="cwrap">
+        <canvas id="view" width="960" height="640"></canvas>
+        <div class="hud" id="hud"></div>
+        <div class="badge" id="pausedBadge">⏸ 一時停止中</div>
+        <div class="gbadge"><span class="garrow" id="gArrow">↓</span><span id="gText">重力: 下</span></div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <aside class="panel right">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-sw" id="cardSw"></div>
+          <div>
+            <div class="card-name" id="cardName"></div>
+            <div class="card-cat" id="cardCat"></div>
+          </div>
+        </div>
+        <div class="card-desc" id="cardDesc"></div>
+        <div class="chips" id="cardTags"></div>
+      </div>
+
+      <section class="sec">
+        <div class="sec-title">ブラシ</div>
+        <div class="field">
+          <div class="field-head"><span>サイズ <kbd>[</kbd><kbd>]</kbd></span><span class="val" id="brushV">4</span></div>
+          <input type="range" id="brush" min="0" max="30" value="4">
+        </div>
+        <div class="field row"><span>形状</span><div class="seg sm" id="shapeSeg"></div></div>
+        <div class="field row">
+          <span>上書きモード <kbd>R</kbd></span>
+          <label class="switch"><input type="checkbox" id="replace"><span></span></label>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-title">サウンド</div>
+        <div class="field">
+          <div class="field-head"><span>マスター音量 <kbd>M</kbd></span><span class="val" id="volumeV">70%</span></div>
+          <input type="range" class="r-vol" id="volume" min="0" max="100" value="70">
+        </div>
+        <div class="field row">
+          <span>環境音（炎・水・砂・風・鳥）</span>
+          <label class="switch"><input type="checkbox" id="sndAmb" checked><span></span></label>
+        </div>
+        <div class="field row">
+          <span>装置の動作音</span>
+          <label class="switch"><input type="checkbox" id="sndDev" checked><span></span></label>
+        </div>
+        <div class="field row">
+          <span>UI効果音</span>
+          <label class="switch"><input type="checkbox" id="sndUi" checked><span></span></label>
+        </div>
+        <div class="snd-meter">
+          <span id="sndState">タップで有効化</span>
+          <div class="meter"><i id="meterBar"></i></div>
+        </div>
+        <button class="btn wide" id="sndTest">🔈 テスト再生</button>
+      </section>
+
+      <section class="sec">
+        <div class="sec-title">環境</div>
+        <div class="field">
+          <div class="field-head"><span>環境温度</span><span class="val" id="ambientV">22℃</span></div>
+          <input type="range" class="r-amb" id="ambient" min="-50" max="60" value="22">
+        </div>
+        <div class="field">
+          <div class="field-head"><span>ヒーター温度</span><span class="val" id="heaterV">800℃</span></div>
+          <input type="range" class="r-hot" id="heater" min="100" max="3000" step="10" value="800">
+        </div>
+        <div class="field">
+          <div class="field-head"><span>クーラー温度</span><span class="val" id="coolerV">-150℃</span></div>
+          <input type="range" class="r-cold" id="cooler" min="-273" max="0" value="-150">
+        </div>
+        <div class="field">
+          <div class="field-head"><span>ポンプ出力</span><span class="val" id="pumpV">8</span></div>
+          <input type="range" id="pump" min="1" max="30" value="8">
+        </div>
+        <div class="field row">
+          <span>空気（圧力・風）シミュレーション</span>
+          <label class="switch"><input type="checkbox" id="air" checked><span></span></label>
+        </div>
+        <div class="field row">
+          <span>Box2D 剛体演算</span>
+          <label class="switch"><input type="checkbox" id="rigidOn" checked><span></span></label>
+        </div>
+        <button class="btn wide" id="clearRigidBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>剛体だけ消去</button>
+      </section>
+
+      <section class="sec">
+        <div class="sec-title">シーン</div>
+        <div class="scene-grid">
+          <button class="scene-btn" data-scene="hydro"><span class="ic">💧</span>水圧</button>
+          <button class="scene-btn" data-scene="eco"><span class="ic">🌱</span>生態系</button>
+          <button class="scene-btn" data-scene="basic"><span class="ic">🧪</span>基本</button>
+          <button class="scene-btn" data-scene="blast"><span class="ic">💣</span>爆破実験</button>
+          <button class="scene-btn" data-scene="vacuum"><span class="ic">🫧</span>減圧沸騰</button>
+          <button class="scene-btn" data-scene="physics"><svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>剛体物理</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="help">
+  <div class="modal-box">
+    <div class="modal-head"><b>操作ガイド</b><button class="btn icon" id="helpClose">✕</button></div>
+    <div class="modal-body">
+      <table class="keys">
+        <tr><td><kbd>左ドラッグ</kbd></td><td>配置 / ツール使用（剛体は投げる）</td></tr>
+        <tr><td><kbd>Shift</kbd>+ドラッグ</td><td>剛体を掴んで動かす</td></tr>
+        <tr><td><kbd>右ドラッグ</kbd></td><td>消去（剛体も削除）</td></tr>
+        <tr><td><kbd>中クリック</kbd><br><kbd>Alt</kbd>+クリック</td><td>スポイト（物質を拾う）</td></tr>
+        <tr><td><kbd>ホイール</kbd> <kbd>[</kbd> <kbd>]</kbd></td><td>ブラシサイズ</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>一時停止 / 再開</td></tr>
+        <tr><td><kbd>.</kbd></td><td>1コマ進める</td></tr>
+        <tr><td><kbd>1</kbd>〜<kbd>4</kbd></td><td>表示切替</td></tr>
+        <tr><td><kbd>G</kbd></td><td>重力を90°回転</td></tr>
+        <tr><td><kbd>E</kbd></td><td>消しゴム</td></tr>
+        <tr><td><kbd>R</kbd></td><td>上書きモード</td></tr>
+        <tr><td><kbd>M</kbd></td><td>サウンドのミュート</td></tr>
+        <tr><td><kbd>/</kbd></td><td>マテリアル検索</td></tr>
+        <tr><td><kbd>H</kbd> <kbd>Esc</kbd></td><td>ガイド表示 / 閉じる</td></tr>
+      </table>
+      <div class="tips">
+        <b>実験のヒント</b>
+        <ul>
+          <li>💧 <b>水圧</b>は深さに比例します。つながった容器では水位がそろい、サイフォンも動きます。</li>
+          <li>水槽に穴を開けると、深い穴ほど勢いよく噴き出します（圧力表示 <kbd>3</kbd> で水圧が見えます）。</li>
+          <li>水面を「加圧」ツールで押すと、つながった反対側の水位が上がります。</li>
+          <li>深い水は沸点が上がります。ガラスの水槽は深さ約125マスの水圧で割れます。</li>
+          <li>📱 <b>傾き</b>をONにすると、スマホを傾けた方向に重力が向きます（HTTPSで開いたときのみ）。</li>
+          <li>🐾 魚はミミズやアリを、鳥はアリや種を食べて増えます。水中で爆発させると…？</li>
+          <li>🔊 iPhoneでも、最初に画面をタップすると音が鳴ります。</li>
+          <li>📦 <b>剛体 (Box2D)</b>: 木箱や氷は水に浮き、鉄球や石は沈みます（溶岩には石も浮きます）。ドラッグで投げ入れ、<kbd>Shift</kbd>+ドラッグや「剛体を掴む」で振り回せます。</li>
+          <li>🔥 焼けた鉄球で水を沸騰させたり、木箱を燃やしたり、強い衝撃でガラス箱やTNTを破壊できます。水車に水を流すと回転します。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ===================== 基本定数 ===================== */
+const W = 240, H = 160, SCALE = 4, CS = 4;
+const AW = W / CS, AH = H / CS, N = W * H, AN = AW * AH;
+const K_EMPTY = 0, K_SOLID = 1, K_POWDER = 2, K_LIQUID = 3, K_GAS = 4;
+const KIND_NAME = ['空気', '固体', '粉体', '液体', '気体'];
+const V_LOSS = 0.997, P_LOSS = 0.999, PMAX = 200, VMAX = 40;
+// 水の物理
+const G_ACC = 0.12;   // 重力加速度（マス/フレーム²）
+const HK = 0.04;      // 水深1マスあたりの水圧（圧力単位）
+const VMAXL = 7;      // 液体の最高速度
+const JET_MIN = 3;    // 噴出が起きる最小の水深（マス）
+const rnd = Math.random;
+const sgn = v => v > 0 ? 1 : v < 0 ? -1 : 0;
+const rr = v => { const f = Math.floor(v); return f + (rnd() < v - f ? 1 : 0); };
+
+/* ===================== 重力（8方向） ===================== */
+// 0:下 1:左下 2:左 3:左上 4:上 5:右上 6:右 7:右下
+const RX = [0, -1, -1, -1, 0, 1, 1, 1], RY = [1, 1, 0, -1, -1, -1, 0, 1];
+const GRAV_NAMES = ['下', '左下', '左', '左上', '上', '右上', '右', '右下'];
+let gDir = 0, gDX = 0, gDY = 1, gUX = 0, gUY = -1, gNX = 0, gNY = 1;
+let gA1X = -1, gA1Y = 1, gA2X = 1, gA2Y = 1;
+let gLX = -1, gLY = 0, gRX = 1, gRY = 0;
+let b2Ready = false;
+function applyGravityDir(d) {
+  gDir = d & 7;
+  gDX = RX[gDir]; gDY = RY[gDir];
+  gUX = -gDX; gUY = -gDY;
+  const l = Math.hypot(gDX, gDY);
+  gNX = gDX / l; gNY = gDY / l;
+  gA1X = RX[(gDir + 1) & 7]; gA1Y = RY[(gDir + 1) & 7];
+  gA2X = RX[(gDir + 7) & 7]; gA2Y = RY[(gDir + 7) & 7];
+  gLX = RX[(gDir + 2) & 7]; gLY = RY[(gDir + 2) & 7];
+  gRX = RX[(gDir + 6) & 7]; gRY = RY[(gDir + 6) & 7];
+  if (b2Ready) b2SyncGravity();
+}
+applyGravityDir(0);
+
+/* ===================== 物質定義 ===================== */
+const EL = [];
+function def(key, name, cat, kind, color, vari, opt = {}) {
+  const id = EL.length;
+  EL.push({
+    id, key, name, cat, kind, color, vari,
+    dens: opt.dens ?? 0,
+    cond: opt.cond ?? 0.05,
+    t0: opt.t0,
+    slide: opt.slide ?? 0.5,
+    flow: opt.flow ?? 1,
+    spread: opt.spread ?? 3,
+    rise: opt.rise ?? 0.5,
+    block: opt.block ?? (kind === K_SOLID),
+    place: opt.place ?? 0.3,
+    cap: opt.cap ?? 0,
+    icon: opt.icon || '',
+    kl: opt.kl || '',
+    desc: opt.desc || '',
+    tags: opt.tags || []
+  });
+  return id;
+}
+
+const EMPTY = def('EMPTY', '空気', '', K_EMPTY, [12, 12, 18], 0, { cond: 0.01 });
+
+const WALL = def('WALL', '壁', '固体', K_SOLID, [105, 105, 118], 6,
+  { cond: 0.005, desc: '壊れない壁です。熱をほとんど通さず、空気も水も通しません。', tags: ['破壊不能', '断熱', '気密'] });
+const STONE = def('STONE', '石', '固体', K_SOLID, [125, 125, 130], 22,
+  { cond: 0.06, desc: '1100℃で溶けて溶岩になります。強い圧力を受けると砕けて砂になります。', tags: ['融点 1100℃', '圧力 +15 で粉砕'] });
+const METAL = def('METAL', '金属', '固体', K_SOLID, [165, 175, 190], 8,
+  { cond: 0.24, desc: '熱をとてもよく伝えます。酸に強く、1538℃で溶けます。', tags: ['融点 1538℃', '高熱伝導', '耐酸'] });
+const GLASS = def('GLASS', 'ガラス', '固体', K_SOLID, [160, 210, 225], 8,
+  { cond: 0.06, desc: '圧力の変化に弱く、すぐに割れます。深い水槽では水圧（深さ約125マス）でも割れます。酸では溶けません。', tags: ['気圧 ±5 で破損', '水圧 5 で破損', '耐酸'] });
+const WOOD = def('WOOD', '木', '固体', K_SOLID, [125, 82, 45], 18,
+  { cond: 0.03, desc: '300℃で火がつき、長く燃えます。燃えると灰と煙が出ます。', tags: ['発火 300℃', '可燃'] });
+const PLANT = def('PLANT', '植物', '固体', K_SOLID, [45, 165, 60], 28,
+  { cond: 0.05, desc: '水を吸って広がり、重力と反対の方向へ伸びます。200℃で燃えます。', tags: ['発火 200℃', '水で成長'] });
+const ICE = def('ICE', '氷', '固体', K_SOLID, [165, 210, 250], 12,
+  { cond: 0.2, t0: -20, desc: '0℃で融けて水になります。圧力が高いほど低い温度で融けます。', tags: ['融点 0℃', '高圧で融点低下'] });
+
+const HEATER = def('HEATER', 'ヒーター', '装置', K_SOLID, [230, 80, 40], 0,
+  { cond: 0.2, desc: '設定した温度を保ち、周りを温め続けます。', tags: ['温度固定', '右パネルで設定'] });
+const COOLER = def('COOLER', 'クーラー', '装置', K_SOLID, [50, 130, 240], 0,
+  { cond: 0.2, desc: '設定した温度を保ち、周りを冷やし続けます。', tags: ['温度固定', '右パネルで設定'] });
+const PUMP = def('PUMP', '加圧ポンプ', '装置', K_SOLID, [200, 60, 160], 0,
+  { cond: 0.05, block: false, desc: '周りの気圧を上げ続けます。空気は通します。水面に使うと水を押し下げます。', tags: ['気圧 ↑', '通気'] });
+const VACUUM = def('VACUUM', '減圧ポンプ', '装置', K_SOLID, [90, 60, 200], 0,
+  { cond: 0.05, block: false, desc: '周りの気圧を下げ続けます。気圧が下がると水の沸点も下がり、水を吸い上げます。', tags: ['気圧 ↓', '通気'] });
+const SPOUT = def('SPOUT', '給水口', '装置', K_SOLID, [40, 190, 205], 0,
+  { cond: 0.05, desc: '周りの空いている場所に水を出し続けます。', tags: ['水を生成'] });
+const DRAIN = def('DRAIN', '排水口', '装置', K_SOLID, [48, 50, 64], 6,
+  { cond: 0.05, desc: '触れた液体を吸い込んで消します。', tags: ['液体を除去'] });
+
+const SAND = def('SAND', '砂', '粉体', K_POWDER, [218, 192, 120], 22,
+  { dens: 15, cond: 0.06, slide: 0.9, desc: 'さらさらと流れて山を作ります。1400℃でガラスになります。', tags: ['1400℃でガラス化'] });
+const SOIL = def('SOIL', '土', '粉体', K_POWDER, [115, 78, 45], 18,
+  { dens: 14, cond: 0.05, slide: 0.55, desc: '水を吸うと泥になります。種をまくと植物が育ちます。', tags: ['吸水 → 泥', '種が育つ'] });
+const MUD = def('MUD', '泥', '粉体', K_POWDER, [80, 58, 40], 12,
+  { dens: 16, cond: 0.1, slide: 0.12, desc: '重く、崩れにくい粉です。100℃で乾いて土に戻ります。', tags: ['100℃で乾燥'] });
+const SALT = def('SALT', '塩', '粉体', K_POWDER, [238, 238, 238], 10,
+  { dens: 13, cond: 0.08, slide: 0.9, desc: '水に溶けて塩水になります。氷や雪にかけると融かします。', tags: ['水に溶解', '融雪'] });
+const SNOW = def('SNOW', '雪', '粉体', K_POWDER, [235, 243, 255], 8,
+  { dens: 5, cond: 0.1, slide: 0.4, t0: -10, desc: 'ふわっと積もる軽い粉です。水より軽いので浮きます。0℃で融けて水になります。', tags: ['融点 0℃', '軽い', '水に浮く'] });
+const SEED = def('SEED', '種', '粉体', K_POWDER, [175, 145, 60], 20,
+  { dens: 12, cond: 0.05, slide: 0.7, desc: '土や泥の上に落ちると芽を出して植物になります。', tags: ['土で発芽'] });
+const ASH = def('ASH', '灰', '粉体', K_POWDER, [150, 148, 142], 14,
+  { dens: 4, cond: 0.03, slide: 0.5, desc: '物が燃えた後に残ります。軽いので浮力で水面に浮かびます。', tags: ['軽い', '水に浮く'] });
+const BGLASS = def('BGLASS', '割れガラス', '粉体', K_POWDER, [150, 195, 205], 20,
+  { dens: 14, cond: 0.06, slide: 0.6, desc: '割れたガラスのかけらです。1400℃で溶けて元のガラスに戻ります。', tags: ['1400℃で再結合'] });
+
+const WATER = def('WATER', '水', '液体', K_LIQUID, [40, 100, 230], 6,
+  { dens: 10, cond: 0.18, spread: 5, desc: '深いほど水圧が高くなり、沸点も上がります。つながった容器では水位がそろい（連通管）、容器の穴からは深さに応じた勢いで噴き出します。落ちると加速し、しぶきを上げます。空気は通しません。', tags: ['凝固 0℃', '沸点 100℃+圧力×6', '水圧 深さ×0.04', '連通管'] });
+const SALTWATER = def('SALTWATER', '塩水', '液体', K_LIQUID, [70, 125, 215], 6,
+  { dens: 11, cond: 0.18, spread: 5, desc: '-21℃まで凍りません。沸騰させると塩が残ります。水より少し重いです。', tags: ['凝固 -21℃', '蒸発で塩'] });
+const OIL = def('OIL', '油', '液体', K_LIQUID, [125, 95, 35], 8,
+  { dens: 8, cond: 0.05, flow: 0.8, desc: '水より軽いので水に浮きます。250℃で燃え始めます。', tags: ['発火 250℃', '水に浮く'] });
+const ACID = def('ACID', '酸', '液体', K_LIQUID, [120, 250, 60], 14,
+  { dens: 11, cond: 0.1, spread: 4, desc: 'ほとんどの物を溶かします。ガラスと壁は溶かせません。', tags: ['腐食', 'ガラス容器で保管'] });
+const LAVA = def('LAVA', '溶岩', '液体', K_LIQUID, [255, 90, 0], 30,
+  { dens: 20, cond: 0.08, flow: 0.3, spread: 1, t0: 1500, desc: '約1500℃の溶けた岩です。900℃より冷えると固まって石になります。とても重く、砂や石も浮きます。', tags: ['約1500℃', '900℃で固化'] });
+const LN2 = def('LN2', '液体窒素', '液体', K_LIQUID, [195, 225, 255], 6,
+  { dens: 9, cond: 0.15, spread: 6, t0: -200, desc: '-196℃の非常に冷たい液体です。蒸発すると周りの気圧が上がります。', tags: ['-196℃', '気化で加圧'] });
+
+const STEAM = def('STEAM', '蒸気', '気体', K_GAS, [195, 198, 215], 15,
+  { dens: -1, cond: 0.05, rise: 0.6, t0: 110, desc: '水が沸騰してできる気体です。冷えると水に戻ります。', tags: ['冷えると凝結'] });
+const SMOKE = def('SMOKE', '煙', '気体', K_GAS, [75, 75, 78], 18,
+  { dens: -1, cond: 0.03, rise: 0.5, desc: 'ゆっくり上がって、しばらくすると消えます。', tags: ['自然消滅'] });
+const GAS = def('GAS', '可燃ガス', '気体', K_GAS, [185, 215, 120], 10,
+  { dens: -1, cond: 0.03, rise: 0.3, desc: '200℃で一気に燃え、膨らんで周りの気圧を上げます。', tags: ['引火 200℃', '燃焼で加圧'] });
+const FIRE = def('FIRE', '火', '気体', K_GAS, [255, 140, 0], 0,
+  { dens: -2, cond: 0.12, rise: 0.7, t0: 900, desc: '周りを熱し、燃える物に燃え移ります。水をかけると消えます。', tags: ['約900℃', '水で消火'] });
+
+const GUNPOWDER = def('GUNPOWDER', '火薬', '爆発物', K_POWDER, [72, 70, 70], 18,
+  { dens: 12, cond: 0.05, slide: 0.8, desc: '180℃で爆発する粉です。一列に並べると導火線になります。', tags: ['起爆 180℃', '威力 小', '粉体'] });
+const NITRO = def('NITRO', 'ニトロ', '爆発物', K_LIQUID, [200, 225, 90], 6,
+  { dens: 12, cond: 0.08, desc: '熱にも衝撃にも弱い液体爆薬です。爆発の衝撃で次々と誘爆します。', tags: ['起爆 120℃', '衝撃 ±6', '威力 中', '液体'] });
+const C4 = def('C4', 'C4', '爆発物', K_SOLID, [228, 220, 196], 10,
+  { cond: 0.03, desc: '形が崩れない固形爆薬です。火に触れる・400℃を超える・強い衝撃を受けると起爆します。水中で爆発すると衝撃波が水中を伝わります。', tags: ['起爆 火/400℃', '衝撃 ±10', '威力 大', '形状保持'] });
+
+const ANT = def('ANT', 'アリ', '生き物', K_POWDER, [178, 62, 36], 18,
+  { dens: 12, cond: 0.06, place: 0.05, cap: 400, icon: '🐜', kl: '生物',
+    desc: '地面や水面を歩き回り、壁も登ります。土にもぐり、種・植物・亡骸を食べて増えます。暑さ・寒さ・水没に弱いです。',
+    tags: ['適温 -5〜55℃', '壁を登る', '水に浮く', '食べて増える'] });
+const WORM = def('WORM', 'ミミズ', '生き物', K_POWDER, [230, 128, 150], 10,
+  { dens: 13, cond: 0.06, place: 0.04, cap: 200, icon: '🪱', kl: '生物',
+    desc: '土・泥・砂の中を掘り進みます。灰や亡骸を食べて土に変え、通った砂も土にします。土の中で少しずつ増えます。',
+    tags: ['適温 -2〜45℃', '土を耕す', '灰・亡骸 → 土'] });
+const FISH = def('FISH', '魚', '生き物', K_POWDER, [255, 150, 45], 28,
+  { dens: 10, cond: 0.1, place: 0.05, cap: 250, icon: '🐟', kl: '生物',
+    desc: '水中を泳ぎ、ミミズ・アリ・種・植物を食べて増えます。水から出ると跳ねて、しばらくすると死にます。水中の爆発の衝撃波にも弱いです。',
+    tags: ['水中で生活', '適温 -3〜40℃', '衝撃波で死亡'] });
+const BIRD = def('BIRD', '鳥', '生き物', K_POWDER, [95, 165, 255], 28,
+  { dens: 6, cond: 0.06, place: 0.03, cap: 120, icon: '🐦', kl: '生物',
+    desc: '空を飛び回り、地面に近づくと高度を上げます。風に流され、アリ・ミミズ・種を食べて増えます。火・熱・爆風に弱いです。',
+    tags: ['飛行', '適温 -30〜60℃', '風に流される', '衝撃 ±8 で死亡'] });
+const CORPSE = def('CORPSE', '亡骸', '生き物', K_POWDER, [120, 62, 62], 14,
+  { dens: 11, cond: 0.05, slide: 0.4, icon: '🦴',
+    desc: '生き物が死ぬと残ります。しばらくすると土に還ります。アリやミミズの食べ物になり、250℃で燃えます。',
+    tags: ['時間で土に', '発火 250℃'] });
+
+const NT = EL.length;
+const KIND = new Uint8Array(NT), DENS = new Float32Array(NT), COND = new Float32Array(NT);
+const SLIDE = new Float32Array(NT), FLOW = new Float32Array(NT), SPREAD = new Uint8Array(NT);
+const RISE = new Float32Array(NT), BLOCK = new Uint8Array(NT);
+const PLACEP = new Float32Array(NT), LIFECAP = new Uint16Array(NT);
+const ACIDR = new Float32Array(NT).fill(0.08);
+for (const e of EL) {
+  KIND[e.id] = e.kind; DENS[e.id] = e.dens; COND[e.id] = e.cond;
+  SLIDE[e.id] = e.slide; FLOW[e.id] = e.flow; SPREAD[e.id] = e.spread;
+  RISE[e.id] = e.rise; BLOCK[e.id] = e.block ? 1 : 0;
+  PLACEP[e.id] = e.place; LIFECAP[e.id] = e.cap;
+}
+[EMPTY, WALL, ACID, GLASS, BGLASS, WATER, SALTWATER, STEAM, SMOKE, FIRE, GAS,
+ HEATER, COOLER, PUMP, VACUUM, SPOUT, DRAIN, LAVA].forEach(id => { ACIDR[id] = 0; });
+ACIDR[METAL] = 0.02;
+ACIDR[STONE] = 0.03;
+
+const PW = new Float32Array(NT).fill(1);
+PW[SNOW] = 0.25; PW[ASH] = 0.3; PW[MUD] = 0.6; PW[SEED] = 0.8;
+PW[ANT] = 0.1; PW[WORM] = 0.1; PW[FISH] = 0.2; PW[BIRD] = 0.1; PW[CORPSE] = 0.5;
+
+const SVG_ATTR = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const ICONS = {
+  box: `<svg ${SVG_ATTR}><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
+  circle: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="9"/></svg>`,
+  poly: `<svg ${SVG_ATTR}><path d="M12 2 20 7v10l-8 5-8-5V7Z"/></svg>`,
+  domino: `<svg ${SVG_ATTR}><rect x="7" y="3" width="10" height="18" rx="1.5"/><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
+  spinner: `<svg ${SVG_ATTR}><path d="M12 2v20"/><path d="M2 12h20"/><circle cx="12" cy="12" r="3"/></svg>`,
+  pendulum: `<svg ${SVG_ATTR}><path d="M12 3v10"/><circle cx="12" cy="17" r="4"/><line x1="8" y1="3" x2="16" y2="3"/></svg>`,
+  tnt: `<svg ${SVG_ATTR}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/><path d="M4 15h16"/></svg>`,
+  grab: `<svg ${SVG_ATTR}><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>`
+};
+
+const RIGID_DEFS = [
+  { id: 'box_wood', name: '木箱', shape: 'box', svg: ICONS.box, color: [152, 102, 54],
+    density: 0.65, friction: 0.55, restitution: 0.15, cond: 0.04, burnTemp: 300, hpMax: 160, sfx: 'wood',
+    desc: 'Box2Dの剛体木箱です。水より軽いため浮力を受け、傾きながら水面に浮かびます。300℃で発火し、燃え尽きると灰になります。',
+    tags: ['密度 0.65', '水に浮く', '発火 300℃'] },
+  { id: 'ball_metal', name: '鉄球', shape: 'circle', svg: ICONS.circle, color: [168, 180, 198],
+    density: 3.4, friction: 0.35, restitution: 0.35, cond: 0.28, meltTemp: 1538, hpMax: 500, sfx: 'metal',
+    desc: '重く頑丈な金属の球です。水に沈み、熱をよく伝えます。ヒーターで赤熱させて水に入れると沸騰します。',
+    tags: ['密度 3.4', '高熱伝導', '融点 1538℃'] },
+  { id: 'ball_rubber', name: 'ゴム球', shape: 'circle', svg: ICONS.circle, color: [235, 76, 88],
+    density: 0.72, friction: 0.8, restitution: 0.88, cond: 0.04, burnTemp: 260, hpMax: 130, sfx: 'rubber',
+    desc: 'よく弾む高反発ゴムボールです。水に浮き、壁や床で軽快に跳ね返ります。260℃で燃えます。',
+    tags: ['密度 0.72', '高反発 0.88', '水に浮く'] },
+  { id: 'box_stone', name: '石ブロック', shape: 'box', svg: ICONS.box, color: [132, 134, 142],
+    density: 2.2, friction: 0.7, restitution: 0.1, cond: 0.06, meltTemp: 1100, hpMax: 400, sfx: 'stone',
+    desc: '重い石のブロックです。水に沈みますが、密度の高い溶岩の上には浮かびます。1100℃で溶岩になります。',
+    tags: ['密度 2.2', '溶岩に浮く', '融点 1100℃'] },
+  { id: 'box_ice', name: '氷ブロック', shape: 'box', svg: ICONS.box, color: [170, 218, 255],
+    density: 0.9, friction: 0.05, restitution: 0.1, cond: 0.2, t0: -20, meltTemp: 0, hpMax: 110, sfx: 'stone',
+    desc: '摩擦が低くよく滑る氷の塊です。水にわずかに浮き、周りを冷やしながら0℃以上で水に融けます。',
+    tags: ['密度 0.9', '低摩擦', '融点 0℃'] },
+  { id: 'box_glass', name: 'ガラス箱', shape: 'box', svg: ICONS.box, color: [165, 222, 238],
+    density: 1.8, friction: 0.25, restitution: 0.2, cond: 0.06, meltTemp: 1700, shatterImp: 9.0, acidResist: 1, hpMax: 80, sfx: 'glass',
+    desc: '酸に溶けない透明な剛体です。強い衝撃や爆風を受けると粉々に砕けて割れガラスになります。',
+    tags: ['衝撃で破損', '耐酸', '透明'] },
+  { id: 'box_tnt', name: 'TNT箱', shape: 'box', svg: ICONS.tnt, color: [216, 66, 52],
+    density: 0.8, friction: 0.5, restitution: 0.15, cond: 0.04, burnTemp: 180, blastImp: 12.5, hpMax: 60, sfx: 'wood',
+    desc: '水に浮く危険な爆薬箱です。火・180℃以上の熱・強い衝撃を受けると大爆発し、周囲の剛体を吹き飛ばします。',
+    tags: ['起爆 180℃/衝撃', '水に浮く', '威力 大'] },
+  { id: 'poly_rock', name: '多角形岩', shape: 'poly', svg: ICONS.poly, color: [148, 136, 122],
+    density: 2.3, friction: 0.65, restitution: 0.18, cond: 0.06, meltTemp: 1100, hpMax: 420, sfx: 'stone',
+    desc: '不規則な凸多角形の岩です。角や重心に応じて地形の上をリアルに転がります。',
+    tags: ['凸多角形', '密度 2.3', '転がる'] },
+  { id: 'domino_wood', name: 'ドミノ板', shape: 'domino', svg: ICONS.domino, color: [196, 148, 86],
+    density: 0.7, friction: 0.52, restitution: 0.12, cond: 0.04, burnTemp: 300, hpMax: 120, sfx: 'wood',
+    desc: '細長い木の板です。並べてドミノ倒しをしたり、橋や壁の材料として使えます。',
+    tags: ['細長形状', '水に浮く', '発火 300℃'] },
+  { id: 'spinner_wood', name: '水車', shape: 'spinner', svg: ICONS.spinner, color: [164, 112, 62],
+    density: 0.9, friction: 0.4, restitution: 0.15, cond: 0.05, burnTemp: 360, hpMax: 320, sfx: 'wood',
+    desc: '回転ジョイント（RevoluteJoint）で軸固定された羽根車です。水や砂や風を当てると回転し、粒子を跳ね飛ばします。',
+    tags: ['回転ジョイント', '水流で回転', '発火 360℃'] },
+  { id: 'pendulum_metal', name: '振り子', shape: 'pendulum', svg: ICONS.pendulum, color: [158, 172, 192],
+    density: 3.2, friction: 0.3, restitution: 0.4, cond: 0.25, meltTemp: 1538, hpMax: 500, sfx: 'metal',
+    desc: '鎖ジョイントで吊るされた鉄球の振り子です。ドラッグで引いて離すと大きな運動エネルギーで物を破壊します。',
+    tags: ['鎖ジョイント', '破壊球', '融点 1538℃'] }
+];
+const RIGID_MAP = Object.fromEntries(RIGID_DEFS.map(r => [r.id, r]));
+
+const TOOLS = [
+  { id: 'grab', name: '剛体を掴む', svg: ICONS.grab, desc: 'Box2D剛体をつかんで動かし、投げ飛ばします。他のツール選択中でも Shift+左ドラッグ で掴めます。' },
+  { id: 'erase', name: '消しゴム', icon: '🧽', desc: 'ブラシの範囲にある粒子や剛体を消します。右ドラッグでも消せます。' },
+  { id: 'ignite', name: '点火', icon: '🔥', desc: '空いている場所に火をつけ、物を熱します。導火線やC4、TNT箱に火をつけるときに使います。' },
+  { id: 'heat', name: '加熱', icon: '♨️', desc: 'ブラシの範囲の温度を上げます。' },
+  { id: 'cool', name: '冷却', icon: '❄️', desc: 'ブラシの範囲の温度を下げます。' },
+  { id: 'press', name: '加圧', icon: '⏫', desc: 'ブラシの範囲の気圧を上げます。水面に使うと水が押し下げられ、つながった反対側の水位が上がります。' },
+  { id: 'vac', name: '減圧', icon: '⏬', desc: 'ブラシの範囲の気圧を下げます。水面に使うと水が吸い上げられます。' },
+  { id: 'wind', name: '風', icon: '💨', desc: 'ドラッグした方向に風を吹かせます。' }
+];
+
+/* ===================== 状態 ===================== */
+const type = new Uint8Array(N), temp = new Float32Array(N);
+const life = new Int16Array(N), shade = new Uint8Array(N), stamp = new Uint32Array(N);
+const aux = new Int8Array(N);
+const lvx = new Float32Array(N), lvy = new Float32Array(N);       // 液体の速度
+const hp = new Float32Array(N), hpOk = new Uint8Array(N);          // 水圧（全圧）
+const comp = new Int32Array(N), hq = new Int32Array(N);
+const surfBuf = new Int32Array(N), surfHead = new Float32Array(N);
+let pv = new Float32Array(AN), vx = new Float32Array(AN), vy = new Float32Array(AN);
+let pv2 = new Float32Array(AN), vx2 = new Float32Array(AN), vy2 = new Float32Array(AN);
+const blocked = new Uint8Array(AN), solidCnt = new Uint8Array(AN), liqCnt = new Uint8Array(AN);
+const TC = new Uint32Array(NT), TX = new Float64Array(NT);
+
+const EV = {
+  boomP: 0, boomX: 0, gp: 0, gpX: 0, glass: 0, glassX: 0, ign: 0, ignX: 0,
+  boil: 0, boilX: 0, sizzle: 0, sizX: 0, acid: 0, acidX: 0,
+  freeze: 0, freezeX: 0, melt: 0, meltX: 0, crush: 0, crushX: 0, solid: 0, solidX: 0,
+  powder: 0, powderX: 0, liquid: 0, liquidX: 0, flop: 0, flopX: 0,
+  splash: 0, splashX: 0, jet: 0, jetX: 0,
+  rbHit: 0, rbHitX: 0, rbSfx: 0
+};
+function resetEV() { for (const k in EV) EV[k] = 0; }
+
+let frame = 1, particleCount = 0;
+const S = {
+  brush: 4, shape: 0, replace: false, mode: 0, speed: 1,
+  ambient: 22, heater: 800, cooler: -150, pump: 0.08,
+  air: true, rigid: true, paused: false
+};
+let selected = { kind: 'el', id: WATER };
+
+/* ===================== ユーティリティ ===================== */
+const NX = [-1, 0, 1, -1, 1, -1, 0, 1], NY = [-1, -1, -1, 0, 0, 1, 1, 1];
+const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+const typeAt = (x, y) => inb(x, y) ? type[y * W + x] : WALL;
+const isOpen = t => t === EMPTY || KIND[t] === K_GAS;
+const isWet = t => t === WATER || t === SALTWATER;
+const isEarth = t => t === SOIL || t === MUD || t === SAND;
+
+function nb(x, y) {
+  const r = (rnd() * 8) | 0, nx = x + NX[r], ny = y + NY[r];
+  if (nx < 0 || ny < 0 || nx >= W || ny >= H) return -1;
+  return ny * W + nx;
+}
+function addP(a, v) {
+  const p = pv[a] + v;
+  pv[a] = p > PMAX ? PMAX : p < -PMAX ? -PMAX : p;
+}
+const clampV = v => v > VMAX ? VMAX : v < -VMAX ? -VMAX : v;
+const boilPoint = p => Math.max(1, 100 + p * 6);
+
+function initLife(id) {
+  switch (id) {
+    case FIRE: return (30 + rnd() * 50) | 0;
+    case SMOKE: return (80 + rnd() * 120) | 0;
+    case ACID: return 5;
+    case ANT: return 300;
+    case WORM: return 400;
+    case FISH: return 240;
+    case BIRD: return 120;
+    case CORPSE: return (1200 + rnd() * 1200) | 0;
+    default: return 0;
+  }
+}
+function place(i, id) {
+  type[i] = id;
+  const t0 = EL[id].t0;
+  temp[i] = t0 === undefined ? S.ambient : t0;
+  if (id === HEATER) temp[i] = S.heater;
+  if (id === COOLER) temp[i] = S.cooler;
+  life[i] = initLife(id);
+  shade[i] = (rnd() * 256) | 0;
+  aux[i] = rnd() < 0.5 ? -1 : 1;
+  lvx[i] = 0; lvy[i] = 0;
+  stamp[i] = frame;
+}
+function setType(i, id) { type[i] = id; life[i] = initLife(id); lvx[i] = 0; lvy[i] = 0; stamp[i] = frame; }
+function clearCell(i) { type[i] = EMPTY; life[i] = 0; lvx[i] = 0; lvy[i] = 0; stamp[i] = frame; }
+function swap(a, b) {
+  let t = type[a]; type[a] = type[b]; type[b] = t;
+  let f = temp[a]; temp[a] = temp[b]; temp[b] = f;
+  t = life[a]; life[a] = life[b]; life[b] = t;
+  t = shade[a]; shade[a] = shade[b]; shade[b] = t;
+  t = aux[a]; aux[a] = aux[b]; aux[b] = t;
+  f = lvx[a]; lvx[a] = lvx[b]; lvx[b] = f;
+  f = lvy[a]; lvy[a] = lvy[b]; lvy[b] = f;
+  stamp[a] = frame; stamp[b] = frame;
+}
+function ignite(i, base) {
+  type[i] = FIRE;
+  life[i] = base + ((rnd() * base) | 0);
+  if (temp[i] < 900) temp[i] = 900;
+  lvx[i] = 0; lvy[i] = 0;
+  stamp[i] = frame;
+}
+
+// 水中爆発の衝撃波（水は空気よりはるかに強く衝撃を伝える）
+function waterShock(x, y, power) {
+  const R = Math.min(12, Math.round(2 + power));
+  const R2 = R * R;
+  for (let dy = -R; dy <= R; dy++) {
+    const ny = y + dy;
+    if (ny < 0 || ny >= H) continue;
+    for (let dx = -R; dx <= R; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 === 0 || d2 > R2) continue;
+      const nx = x + dx;
+      if (nx < 0 || nx >= W) continue;
+      const j = ny * W + nx, tj = type[j];
+      const d = Math.sqrt(d2), f = power * (1 - d / (R + 1));
+      if (tj === FISH || tj === ANT || tj === WORM || tj === BIRD) {
+        if (f > 1) die(j, temp[j]);
+      } else if (KIND[tj] === K_LIQUID) {
+        const k = Math.min(VMAXL, f * 0.8) / d;
+        lvx[j] += dx * k; lvy[j] += dy * k;
+      } else if (tj === GLASS && f > 2.5 && rnd() < 0.5) {
+        setType(j, BGLASS); EV.glass++; EV.glassX += nx;
+      }
+    }
+  }
+  EV.splash += power * 2; EV.splashX += x * power * 2;
+}
+
+function explode(x, y, i, ai, power, radius) {
+  if (power >= 4) { EV.boomP += power; EV.boomX += x * power; }
+  else { EV.gp++; EV.gpX += x; }
+  const wet = isWet(typeAt(x + 1, y)) || isWet(typeAt(x - 1, y)) || isWet(typeAt(x, y + 1)) || isWet(typeAt(x, y - 1));
+  type[i] = FIRE;
+  life[i] = 12 + ((rnd() * 20) | 0);
+  temp[i] = 2500;
+  lvx[i] = 0; lvy[i] = 0;
+  stamp[i] = frame;
+  if (S.air) addP(ai, power);
+  if (wet) waterShock(x, y, power);
+  if (typeof b2ApplyExplosion === 'function') b2ApplyExplosion(x, y, power);
+  for (let dy = -radius; dy <= radius; dy++) {
+    const ny = y + dy;
+    if (ny < 0 || ny >= H) continue;
+    for (let dx = -radius; dx <= radius; dx++) {
+      const nx = x + dx;
+      if (nx < 0 || nx >= W) continue;
+      const j = ny * W + nx, tj = type[j];
+      if (tj === WALL) continue;
+      if (temp[j] < 1500) temp[j] = 1500;
+      if (tj === EMPTY && rnd() < 0.3) { place(j, FIRE); temp[j] = 2000; }
+    }
+  }
+}
+
+/* ===================== 熱伝導 ===================== */
+let b2SolidHash = 0, b2SolidCount = 0;
+function updateHeat() {
+  solidCnt.fill(0);
+  liqCnt.fill(0);
+  TC.fill(0);
+  TX.fill(0);
+  const amb = S.ambient;
+  let count = 0, sHash = 0, sCount = 0;
+  for (let y = 0; y < H; y++) {
+    const row = y * W, arow = (y >> 2) * AW;
+    for (let x = 0; x < W; x++) {
+      const i = row + x, ti = type[i], ci = COND[ti];
+      if (ti !== EMPTY) {
+        count++;
+        TC[ti]++;
+        TX[ti] += x;
+        if (BLOCK[ti]) {
+          solidCnt[arow + (x >> 2)]++;
+          sHash = (sHash ^ (Math.imul(i + 1, 2654435761) + ti)) | 0;
+          sCount++;
+        }
+        else if (KIND[ti] === K_LIQUID && ti !== NITRO) liqCnt[arow + (x >> 2)]++;
+      } else {
+        temp[i] += (amb - temp[i]) * 0.004;
+      }
+      if (x < W - 1) {
+        const j = i + 1, tj = type[j], cj = COND[tj];
+        let k = ci < cj ? ci : cj;
+        if (gDX !== 0 && ti === EMPTY && tj === EMPTY && (gDX > 0 ? temp[j] > temp[i] : temp[i] > temp[j])) k = 0.15;
+        const d = (temp[j] - temp[i]) * k;
+        temp[i] += d; temp[j] -= d;
+      }
+      if (y < H - 1) {
+        const j = i + W, tj = type[j], cj = COND[tj];
+        let k = ci < cj ? ci : cj;
+        if (gDY !== 0 && ti === EMPTY && tj === EMPTY && (gDY > 0 ? temp[j] > temp[i] : temp[i] > temp[j])) k = 0.15;
+        const d = (temp[j] - temp[i]) * k;
+        temp[i] += d; temp[j] -= d;
+      }
+    }
+  }
+  particleCount = count;
+  if (sHash !== b2SolidHash || sCount !== b2SolidCount) {
+    b2SolidHash = sHash;
+    b2SolidCount = sCount;
+    if (typeof b2MarkTerrainDirty === 'function') b2MarkTerrainDirty();
+  }
+}
+
+/* ===================== 空気（圧力・風） ===================== */
+function updateAir() {
+  // 固体だけでなく、ほぼ水で満たされた場所も空気を通さない
+  for (let a = 0; a < AN; a++) blocked[a] = (solidCnt[a] >= 4 || solidCnt[a] + liqCnt[a] >= 12) ? 1 : 0;
+
+  for (let y = 0; y < AH; y++) {
+    for (let x = 0; x < AW; x++) {
+      const a = y * AW + x;
+      vx[a] = (x < AW - 1 && !blocked[a] && !blocked[a + 1]) ? clampV((vx[a] + (pv[a] - pv[a + 1]) * 0.4) * V_LOSS) : 0;
+      vy[a] = (y < AH - 1 && !blocked[a] && !blocked[a + AW]) ? clampV((vy[a] + (pv[a] - pv[a + AW]) * 0.4) * V_LOSS) : 0;
+    }
+  }
+  for (let y = 0; y < AH; y++) {
+    for (let x = 0; x < AW; x++) {
+      const a = y * AW + x;
+      if (blocked[a]) continue;
+      let dp = -vx[a] - vy[a];
+      if (x > 0) dp += vx[a - 1];
+      if (y > 0) dp += vy[a - AW];
+      pv[a] = (pv[a] + dp * 0.5) * P_LOSS;
+      if (x === 0 || y === 0 || x === AW - 1 || y === AH - 1) pv[a] *= 0.97;
+    }
+  }
+  for (let y = 0; y < AH; y++) {
+    for (let x = 0; x < AW; x++) {
+      const a = y * AW + x;
+      let sum = 0, cnt = 0;
+      if (x > 0 && !blocked[a - 1]) { sum += pv[a - 1]; cnt++; }
+      if (x < AW - 1 && !blocked[a + 1]) { sum += pv[a + 1]; cnt++; }
+      if (y > 0 && !blocked[a - AW]) { sum += pv[a - AW]; cnt++; }
+      if (y < AH - 1 && !blocked[a + AW]) { sum += pv[a + AW]; cnt++; }
+      let v;
+      if (blocked[a]) v = cnt ? sum / cnt : pv[a] * 0.9;
+      else v = cnt ? pv[a] * 0.8 + (sum / cnt) * 0.2 : pv[a];
+      pv2[a] = v > PMAX ? PMAX : v < -PMAX ? -PMAX : v;
+    }
+  }
+  let tmp = pv; pv = pv2; pv2 = tmp;
+
+  for (let y = 0; y < AH; y++) {
+    for (let x = 0; x < AW; x++) {
+      const a = y * AW + x;
+      const xB = x >= AW - 1 || blocked[a] || blocked[a + 1];
+      const yB = y >= AH - 1 || blocked[a] || blocked[a + AW];
+      let sx = x - vx[a] * 0.3, sy = y - vy[a] * 0.3;
+      sx = sx < 0 ? 0 : sx > AW - 1 ? AW - 1 : sx;
+      sy = sy < 0 ? 0 : sy > AH - 1 ? AH - 1 : sy;
+      const x0 = sx | 0, y0 = sy | 0;
+      const x1 = Math.min(x0 + 1, AW - 1), y1 = Math.min(y0 + 1, AH - 1);
+      const fx = sx - x0, fy = sy - y0;
+      const a00 = y0 * AW + x0, a10 = y0 * AW + x1, a01 = y1 * AW + x0, a11 = y1 * AW + x1;
+      const svx = (vx[a00] * (1 - fx) + vx[a10] * fx) * (1 - fy) + (vx[a01] * (1 - fx) + vx[a11] * fx) * fy;
+      const svy = (vy[a00] * (1 - fx) + vy[a10] * fx) * (1 - fy) + (vy[a01] * (1 - fx) + vy[a11] * fx) * fy;
+      vx2[a] = xB ? 0 : vx[a] * 0.6 + svx * 0.4;
+      vy2[a] = yB ? 0 : vy[a] * 0.6 + svy * 0.4;
+    }
+  }
+  tmp = vx; vx = vx2; vx2 = tmp;
+  tmp = vy; vy = vy2; vy2 = tmp;
+}
+
+/* ===================== 水圧（静水圧・連通管・噴出） ===================== */
+// 静止している液体（と水中の魚）だけが水圧を伝える
+function hydroOK(j) {
+  if (comp[j] !== -1) return false;
+  const t = type[j];
+  if (t === FISH) return true;
+  return KIND[t] === K_LIQUID && lvx[j] === 0 && lvy[j] === 0;
+}
+
+function pickSurf(ns, thr, isMax) {
+  let sel = -1, seen = 0;
+  for (let k = 0; k < ns; k++) {
+    const h = surfHead[k];
+    if (h !== h) continue;
+    if (isMax ? h >= thr : h <= thr) {
+      seen++;
+      if (rnd() * seen < 1) sel = k;
+    }
+  }
+  return sel;
+}
+
+function processComp(c, n) {
+  let ns = 0, sum = 0, maxH = -1e9, minH = 1e9, topH = -1e9, topI = hq[0];
+
+  // 1. 自由水面を探し、水頭（高さ＋水面にかかる気圧）を求める
+  for (let k = 0; k < n; k++) {
+    const i = hq[k];
+    const x = i % W, y = (i / W) | 0;
+    const h = -(x * gNX + y * gNY);
+    if (h > topH) { topH = h; topI = i; }
+    if (type[i] === FISH) continue;
+    const ux = x + gUX, uy = y + gUY;
+    if (!inb(ux, uy)) continue;
+    const tu = type[uy * W + ux];
+    if (tu !== EMPTY && KIND[tu] !== K_GAS) continue;
+    if (KIND[typeAt(ux + gUX, uy + gUY)] === K_LIQUID) continue; // 小さな気泡は水面ではない
+    const head = HK * h + pv[(uy >> 2) * AW + (ux >> 2)];
+    surfBuf[ns] = i; surfHead[ns] = head; ns++;
+    sum += head;
+    if (head > maxH) maxH = head;
+    if (head < minH) minH = head;
+  }
+
+  // 2. 各セルの水圧 = 水面の水頭 − ρg×高さ
+  let phi;
+  if (ns > 0) phi = sum / ns;
+  else { const tx = topI % W, ty = (topI / W) | 0; phi = HK * topH + pv[(ty >> 2) * AW + (tx >> 2)]; }
+  for (let k = 0; k < n; k++) {
+    const i = hq[k];
+    hp[i] = phi + HK * ((i % W) * gNX + ((i / W) | 0) * gNY);
+    hpOk[i] = 1;
+  }
+
+  // 3. 連通管：水頭の高い水面から低い水面へ水を移す（水位がそろうまで）
+  const diff = maxH - minH;
+  if (ns >= 2 && diff > HK * 2.5) {
+    const moves = Math.min(8, 1 + ((n / 150) | 0), Math.floor(diff / (HK * 2)));
+    for (let m = 0; m < moves; m++) {
+      const d = pickSurf(ns, maxH - HK * 0.8, true);
+      const r = pickSurf(ns, minH + HK * 0.8, false);
+      if (d < 0 || r < 0 || d === r) break;
+      const di = surfBuf[d], ri = surfBuf[r];
+      surfHead[d] = NaN; surfHead[r] = NaN;
+      if (KIND[type[di]] !== K_LIQUID || stamp[di] === frame) continue;
+      const ux = (ri % W) + gUX, uy = ((ri / W) | 0) + gUY;
+      if (!inb(ux, uy)) continue;
+      const ui = uy * W + ux, tu = type[ui];
+      if (tu !== EMPTY && KIND[tu] !== K_GAS) continue;
+      swap(di, ui);
+      comp[ui] = c;
+      hp[ui] = hp[ri]; hpOk[ui] = 1;
+    }
+  }
+
+  // 4. トリチェリの定理：穴から v = √(2gh) で噴き出す
+  for (let k = 0; k < n; k++) {
+    const i = hq[k], t = type[i];
+    if (KIND[t] !== K_LIQUID || t === LAVA || stamp[i] === frame) continue;
+    const x = i % W, y = (i / W) | 0;
+    for (let d = 0; d < 3; d++) {
+      const dx = d === 0 ? gLX : d === 1 ? gRX : gDX;
+      const dy = d === 0 ? gLY : d === 1 ? gRY : gDY;
+      const nx = x + dx, ny = y + dy;
+      if (!inb(nx, ny)) continue;
+      const j = ny * W + nx;
+      if (type[j] !== EMPTY) continue;
+      const gc = (hp[i] - pv[(ny >> 2) * AW + (nx >> 2)]) / HK;
+      if (gc < JET_MIN) continue;
+      const v = Math.min(VMAXL, Math.sqrt(2 * G_ACC * gc));
+      if (rnd() > Math.min(0.7, 0.15 + v * 0.12)) continue;
+      const inv = 1 / Math.hypot(dx, dy);
+      swap(i, j);
+      lvx[j] = dx * inv * v; lvy[j] = dy * inv * v;
+      comp[j] = c;
+      EV.jet++; EV.jetX += x;
+      break;
+    }
+  }
+}
+
+function updateHydro() {
+  comp.fill(-1);
+  hpOk.fill(0);
+  let nc = 0;
+  for (let s = 0; s < N; s++) {
+    if (!hydroOK(s)) continue;
+    let head = 0, tail = 0;
+    hq[tail++] = s; comp[s] = nc;
+    while (head < tail) {
+      const i = hq[head++];
+      const x = i % W;
+      if (x > 0 && hydroOK(i - 1)) { comp[i - 1] = nc; hq[tail++] = i - 1; }
+      if (x < W - 1 && hydroOK(i + 1)) { comp[i + 1] = nc; hq[tail++] = i + 1; }
+      if (i >= W && hydroOK(i - W)) { comp[i - W] = nc; hq[tail++] = i - W; }
+      if (i < N - W && hydroOK(i + W)) { comp[i + W] = nc; hq[tail++] = i + W; }
+    }
+    processComp(nc, tail);
+    nc++;
+  }
+}
+
+/* ===================== 生き物 ===================== */
+function die(i, T) {
+  if (T > 250) ignite(i, 20);
+  else if (T > 110) setType(i, ASH);
+  else setType(i, CORPSE);
+}
+
+function hazard(x, y, i, T, p, lo, hi, pmax) {
+  if (T > hi || T < lo || Math.abs(p) > pmax) { die(i, T); return true; }
+  const j = nb(x, y);
+  if (j >= 0) {
+    const tj = type[j];
+    if (tj === FIRE || tj === LAVA) { die(i, 300); return true; }
+  }
+  return false;
+}
+
+function spawnNear(x, y, i, id) {
+  if (TC[id] >= LIFECAP[id]) return;
+  for (let k = 0; k < 6; k++) {
+    const r = (rnd() * 8) | 0, nx = x + RX[r], ny = y + RY[r];
+    if (!inb(nx, ny)) continue;
+    const j = ny * W + nx, tj = type[j];
+    if (id === FISH ? isWet(tj) : tj === EMPTY) {
+      place(j, id);
+      temp[j] = temp[i];
+      TC[id]++;
+      return;
+    }
+  }
+}
+
+function updateAnt(x, y, i, T, p) {
+  if (hazard(x, y, i, T, p, -5, 55, 12)) return;
+  const upT = typeAt(x + gUX, y + gUY);
+  if (KIND[upT] === K_LIQUID) {
+    if (--life[i] <= 0) { die(i, T); return; }
+    if (rnd() < 0.35) swap(i, (y + gUY) * W + x + gUX);
+    return;
+  }
+  if (life[i] < 300) life[i] += 2;
+
+  const j = nb(x, y);
+  if (j >= 0) {
+    const tj = type[j];
+    if (((tj === SEED || tj === CORPSE) && rnd() < 0.03) || (tj === PLANT && rnd() < 0.004)) {
+      clearCell(j);
+      if (rnd() < 0.4) spawnNear(x, y, i, ANT);
+    }
+  }
+
+  if (rnd() < 0.45) return;
+  const dx = x + gDX, dy = y + gDY, dT = typeAt(dx, dy);
+  const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+  const fx = x + sx, fy = y + sy, fT = typeAt(fx, fy);
+  const cling = KIND[fT] === K_SOLID;
+
+  if (isOpen(dT) && !cling) { swap(i, dy * W + dx); return; }
+  if (rnd() < 0.01) aux[i] = -aux[i];
+  if (isOpen(fT)) { swap(i, fy * W + fx); return; }
+
+  const upOpen = isOpen(upT);
+  if (upOpen && isOpen(typeAt(fx + gUX, fy + gUY))) { swap(i, (fy + gUY) * W + fx + gUX); return; }
+  if (upOpen && cling) { swap(i, (y + gUY) * W + x + gUX); return; }
+  if (isEarth(fT) && rnd() < 0.04) { swap(i, fy * W + fx); return; }
+  aux[i] = -aux[i];
+}
+
+function updateWorm(x, y, i, T, p) {
+  if (hazard(x, y, i, T, p, -2, 45, 14)) return;
+  const upT = typeAt(x + gUX, y + gUY);
+  if (KIND[upT] === K_LIQUID) {
+    if (rnd() < 0.5 && --life[i] <= 0) { die(i, T); return; }
+  } else if (life[i] < 400) life[i] += 1;
+
+  let j = nb(x, y);
+  if (j >= 0) {
+    const tj = type[j];
+    if ((tj === ASH || tj === CORPSE) && rnd() < 0.03) setType(j, SOIL);
+    else if (tj === SOIL && rnd() < 0.0006 && TC[WORM] < LIFECAP[WORM]) { place(j, WORM); TC[WORM]++; }
+  }
+
+  const dx = x + gDX, dy = y + gDY;
+  if (isOpen(typeAt(dx, dy))) { swap(i, dy * W + dx); return; }
+  if (rnd() < 0.7) return;
+
+  const r = (rnd() * 8) | 0, nx = x + RX[r], ny = y + RY[r];
+  if (!inb(nx, ny)) return;
+  j = ny * W + nx;
+  const tj = type[j];
+  if (isEarth(tj)) {
+    swap(i, j);
+    if (tj === SAND && rnd() < 0.08) type[i] = SOIL;
+  } else if (isOpen(tj) && !isOpen(typeAt(nx + gDX, ny + gDY)) && rnd() < 0.3) {
+    swap(i, j);
+  }
+}
+
+function swim(i, x, y, dx, dy) {
+  if (dx === 0 && dy === 0) return false;
+  const nx = x + dx, ny = y + dy;
+  if (!inb(nx, ny)) return false;
+  const j = ny * W + nx;
+  if (!isWet(type[j])) return false;
+  swap(i, j);
+  return true;
+}
+
+function updateFish(x, y, i, T, p) {
+  if (hazard(x, y, i, T, p, -3, 40, 10)) return;
+  let wet = 0;
+  for (let k = 0; k < 8; k += 2) if (isWet(typeAt(x + RX[k], y + RY[k]))) wet++;
+  if (wet > 0) { if (life[i] < 240) life[i] += 4; }
+  else if (--life[i] <= 0) { die(i, T); return; }
+
+  const j = nb(x, y);
+  if (j >= 0) {
+    const tj = type[j];
+    if (((tj === WORM || tj === ANT || tj === SEED) && rnd() < 0.08) || (tj === PLANT && rnd() < 0.003)) {
+      clearCell(j);
+      if (rnd() < 0.35) spawnNear(x, y, i, FISH);
+    }
+  }
+
+  if (wet === 0) {
+    const dx = x + gDX, dy = y + gDY;
+    if (inb(dx, dy) && isOpen(type[dy * W + dx])) { swap(i, dy * W + dx); return; }
+    if (rnd() < 0.12) {
+      const s = rnd() < 0.5 ? 1 : -1;
+      const nx = x + sgn(gUX + s * gRX), ny = y + sgn(gUY + s * gRY);
+      if (inb(nx, ny) && isOpen(type[ny * W + nx])) {
+        swap(i, ny * W + nx);
+        EV.flop++; EV.flopX += x;
+      }
+    }
+    return;
+  }
+
+  if (rnd() < 0.5) return;
+  if (rnd() < 0.012) aux[i] = -aux[i];
+  const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+  const r = rnd(), v = r < 0.16 ? 1 : r < 0.34 ? -1 : 0;
+  if (swim(i, x, y, sgn(sx + v * gUX), sgn(sy + v * gUY))) return;
+  if (swim(i, x, y, sx, sy)) return;
+  if (swim(i, x, y, sgn(sx + gDX), sgn(sy + gDY))) return;
+  aux[i] = -aux[i];
+}
+
+function fly(i, x, y, dx, dy) {
+  if (dx === 0 && dy === 0) return false;
+  const nx = x + dx, ny = y + dy;
+  if (!inb(nx, ny)) return false;
+  const j = ny * W + nx;
+  if (!isOpen(type[j])) return false;
+  swap(i, j);
+  return true;
+}
+
+function updateBird(x, y, i, T, p) {
+  if (hazard(x, y, i, T, p, -30, 60, 8)) return;
+  const upT = typeAt(x + gUX, y + gUY);
+  if (KIND[upT] === K_LIQUID) {
+    if (--life[i] <= 0) { die(i, T); return; }
+    if (rnd() < 0.4) swap(i, (y + gUY) * W + x + gUX);
+    return;
+  }
+  life[i] = 120;
+
+  const j = nb(x, y);
+  if (j >= 0) {
+    const tj = type[j];
+    if ((tj === ANT || tj === WORM || tj === SEED) && rnd() < 0.1) {
+      clearCell(j);
+      if (rnd() < 0.2) spawnNear(x, y, i, BIRD);
+    }
+  }
+
+  if (S.air && airPush(x, y, i, K_GAS)) return;
+  if (rnd() < 0.35) return;
+  if (rnd() < 0.008) aux[i] = -aux[i];
+
+  let near = false;
+  for (let k = 1; k <= 12; k++) {
+    if (!isOpen(typeAt(x + gDX * k, y + gDY * k))) { near = true; break; }
+  }
+  const ceil = !isOpen(typeAt(x + gUX * 2, y + gUY * 2));
+  const r = rnd();
+  let v = near ? (r < 0.5 ? 1 : r < 0.6 ? -1 : 0) : (r < 0.28 ? 1 : r < 0.6 ? -1 : 0);
+  if (ceil && v > 0) v = -1;
+  const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+  if (fly(i, x, y, sgn(sx + v * gUX), sgn(sy + v * gUY))) return;
+  if (v !== 0 && fly(i, x, y, v * gUX, v * gUY)) return;
+  aux[i] = -aux[i];
+}
+
+/* ===================== 反応・相変化 ===================== */
+function react(x, y, i, t) {
+  const T = temp[i];
+  const ai = (y >> 2) * AW + (x >> 2);
+  const p = pv[ai];
+  let j, tj;
+
+  switch (t) {
+    case WALL: return true;
+    case HEATER: temp[i] = S.heater; return true;
+    case COOLER: temp[i] = S.cooler; return true;
+    case PUMP: if (S.air) addP(ai, S.pump); return true;
+    case VACUUM: if (S.air) addP(ai, -S.pump); return true;
+
+    case SPOUT:
+      j = nb(x, y);
+      if (j >= 0 && type[j] === EMPTY && rnd() < 0.15) {
+        place(j, WATER);
+        lvx[j] = gNX * 0.3; lvy[j] = gNY * 0.3;
+      }
+      return true;
+
+    case DRAIN:
+      for (let k = 0; k < 2; k++) {
+        j = nb(x, y);
+        if (j >= 0 && KIND[type[j]] === K_LIQUID) clearCell(j);
+      }
+      return true;
+
+    case ANT: updateAnt(x, y, i, T, p); return true;
+    case WORM: updateWorm(x, y, i, T, p); return true;
+    case FISH: updateFish(x, y, i, T, p); return true;
+    case BIRD: updateBird(x, y, i, T, p); return true;
+
+    case CORPSE:
+      if (T > 250 && rnd() < 0.05) { ignite(i, 30); return true; }
+      if (--life[i] <= 0) { setType(i, SOIL); return true; }
+      return false;
+
+    case STONE:
+      if (p > 15 && rnd() < 0.05) { setType(i, SAND); EV.crush++; EV.crushX += x; return true; }
+      if (T > 1100) { if (rnd() < 0.01) { setType(i, LAVA); return true; } temp[i] = 1100; }
+      return true;
+
+    case METAL:
+      if (T > 1538 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case GLASS:
+      if (Math.abs(p) > 5 && rnd() < 0.2) { setType(i, BGLASS); EV.glass++; EV.glassX += x; return true; }
+      // 水圧による破損
+      j = nb(x, y);
+      if (j >= 0 && hpOk[j] && KIND[type[j]] === K_LIQUID && hp[j] - p > 5 && rnd() < 0.05) {
+        setType(i, BGLASS); EV.glass++; EV.glassX += x; return true;
+      }
+      if (T > 1700 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case WOOD:
+      if (T > 300 && rnd() < 0.03) ignite(i, 100);
+      return true;
+
+    case PLANT:
+      if (T > 200 && rnd() < 0.05) { ignite(i, 50); return true; }
+      if (life[i] > 0 && rnd() < 0.08) {
+        const s = ((rnd() * 3) | 0) - 1;
+        const nx = x + sgn(gUX + s * gRX), ny = y + sgn(gUY + s * gRY);
+        if (inb(nx, ny)) {
+          j = ny * W + nx;
+          if (type[j] === EMPTY) {
+            place(j, PLANT);
+            life[j] = life[i] - 1;
+            life[i] = rnd() < 0.08 ? life[i] >> 1 : 0;
+          }
+        }
+      }
+      j = nb(x, y);
+      if (j >= 0 && type[j] === WATER && rnd() < 0.02) setType(j, PLANT);
+      return true;
+
+    case ICE: {
+      const mp = -Math.max(0, p) * 0.5;
+      if (T > mp) {
+        if (rnd() < 0.01) { setType(i, WATER); EV.melt++; EV.meltX += x; return true; }
+        temp[i] = mp;
+      }
+      return true;
+    }
+
+    case C4:
+      if (T > 400 || Math.abs(p) > 10) { explode(x, y, i, ai, 10, 2); return true; }
+      j = nb(x, y);
+      if (j >= 0 && type[j] === FIRE) { explode(x, y, i, ai, 10, 2); return true; }
+      return true;
+
+    case SAND:
+      if (T > 1400 && rnd() < 0.01) { setType(i, GLASS); return true; }
+      return false;
+
+    case SOIL:
+      j = nb(x, y);
+      if (j >= 0 && type[j] === WATER && rnd() < 0.05) { clearCell(j); setType(i, MUD); return true; }
+      return false;
+
+    case MUD:
+      if (T > 100 && rnd() < 0.02) { setType(i, SOIL); return true; }
+      return false;
+
+    case SALT:
+      j = nb(x, y);
+      if (j >= 0) {
+        tj = type[j];
+        if (tj === WATER && rnd() < 0.05) { setType(j, SALTWATER); clearCell(i); return true; }
+        if ((tj === ICE || tj === SNOW) && rnd() < 0.03) {
+          setType(j, SALTWATER);
+          if (temp[j] < -5) temp[j] = -5;
+          EV.melt += 0.5; EV.meltX += x * 0.5;
+          if (rnd() < 0.3) { clearCell(i); return true; }
+        }
+      }
+      return false;
+
+    case SNOW:
+      if (T > 0) {
+        if (rnd() < 0.02) { setType(i, WATER); EV.melt += 0.2; EV.meltX += x * 0.2; return true; }
+        temp[i] = 0;
+      }
+      return false;
+
+    case GUNPOWDER:
+      if (T > 180) { explode(x, y, i, ai, 1.5, 0); return true; }
+      return false;
+
+    case SEED:
+      if (T > 200 && rnd() < 0.1) { ignite(i, 20); return true; }
+      tj = typeAt(x + gDX, y + gDY);
+      if ((tj === SOIL || tj === MUD) && rnd() < 0.03) {
+        setType(i, PLANT);
+        life[i] = 15 + ((rnd() * 30) | 0);
+        return true;
+      }
+      return false;
+
+    case ASH: return false;
+
+    case BGLASS:
+      if (T > 1400 && rnd() < 0.01) { setType(i, GLASS); return true; }
+      return false;
+
+    case WATER: {
+      const bp = boilPoint(hpOk[i] ? hp[i] : p);
+      if (T > bp) {
+        if (rnd() < 0.04) {
+          if (T > bp + 30) { EV.sizzle++; EV.sizX += x; } else { EV.boil++; EV.boilX += x; }
+          setType(i, STEAM);
+          if (S.air) addP(ai, 0.05);
+          return true;
+        }
+        temp[i] = bp;
+      } else if (T < 0) {
+        if (rnd() < 0.04) { setType(i, ICE); EV.freeze++; EV.freezeX += x; return true; }
+        temp[i] = 0;
+      }
+      return false;
+    }
+
+    case SALTWATER: {
+      const bp = boilPoint(hpOk[i] ? hp[i] : p) + 3;
+      if (T > bp) {
+        if (rnd() < 0.04) {
+          if (T > bp + 30) { EV.sizzle++; EV.sizX += x; } else { EV.boil++; EV.boilX += x; }
+          setType(i, rnd() < 0.3 ? SALT : STEAM);
+          if (S.air) addP(ai, 0.05);
+          return true;
+        }
+        temp[i] = bp;
+      } else if (T < -21) {
+        if (rnd() < 0.03) { setType(i, ICE); EV.freeze++; EV.freezeX += x; return true; }
+        temp[i] = -21;
+      }
+      return false;
+    }
+
+    case OIL:
+      if (T > 250 && rnd() < 0.1) {
+        ignite(i, 50);
+        EV.ign += 0.25; EV.ignX += x * 0.25;
+        if (S.air) addP(ai, 0.05);
+        return true;
+      }
+      return false;
+
+    case ACID:
+      j = nb(x, y);
+      if (j >= 0) {
+        const r = ACIDR[type[j]];
+        if (r > 0 && rnd() < r) {
+          if (rnd() < 0.25) setType(j, SMOKE); else clearCell(j);
+          temp[i] += 15;
+          EV.acid++; EV.acidX += x;
+          if (--life[i] <= 0) { clearCell(i); return true; }
+        }
+      }
+      return false;
+
+    case LAVA:
+      if (T < 900) {
+        if (rnd() < 0.008) { setType(i, STONE); EV.solid++; EV.solidX += x; return true; }
+        temp[i] = 900;
+      }
+      return false;
+
+    case NITRO:
+      if (T > 120 || Math.abs(p) > 6) { explode(x, y, i, ai, 4, 1); return true; }
+      return false;
+
+    case LN2:
+      if (T > -196) {
+        if (rnd() < 0.05) {
+          clearCell(i);
+          EV.sizzle += 0.7; EV.sizX += x * 0.7;
+          if (S.air) addP(ai, 0.2);
+          return true;
+        }
+        temp[i] = -196;
+      }
+      return false;
+
+    case STEAM: {
+      const bp = boilPoint(p);
+      if (T < bp - 5) { if (rnd() < 0.03) { setType(i, WATER); return true; } temp[i] = bp - 5; }
+      return false;
+    }
+
+    case SMOKE:
+      if (--life[i] <= 0) { clearCell(i); return true; }
+      return false;
+
+    case GAS:
+      if (T > 200) {
+        ignite(i, 15);
+        EV.ign++; EV.ignX += x;
+        if (S.air) addP(ai, 0.6);
+        return true;
+      }
+      return false;
+
+    case FIRE: {
+      if (--life[i] <= 0) {
+        const r = rnd();
+        if (r < 0.25) setType(i, SMOKE);
+        else if (r < 0.28) setType(i, ASH);
+        else clearCell(i);
+        return true;
+      }
+      if (T < 750) temp[i] = 750;
+      if (S.air) { vx[ai] += gUX * 0.004; vy[ai] += gUY * 0.004; }
+      j = nb(x, y);
+      if (j >= 0) {
+        tj = type[j];
+        if (tj === WATER || tj === SALTWATER || tj === SNOW) {
+          setType(i, SMOKE);
+          temp[j] += 40;
+          EV.sizzle += 3; EV.sizX += x * 3;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    default:
+      return KIND[t] === K_SOLID;
+  }
+}
+
+/* ===================== 移動（重力方向に対応） ===================== */
+function canSink(i, j) {
+  const tj = type[j];
+  if (tj === EMPTY) return true;
+  const kj = KIND[tj];
+  if (kj === K_GAS) return true;
+  if (kj === K_LIQUID && DENS[type[i]] > DENS[tj]) return rnd() < 0.3;
+  return false;
+}
+
+function tryMove(i, x, y, dx, dy) {
+  const nx = x + dx, ny = y + dy;
+  if (!inb(nx, ny)) return false;
+  const j = ny * W + nx;
+  if (!canSink(i, j)) return false;
+  swap(i, j);
+  return true;
+}
+
+function airPush(x, y, i, kind) {
+  const a = (y >> 2) * AW + (x >> 2);
+  const ax = vx[a], ay = vy[a];
+  const m = Math.abs(ax) + Math.abs(ay);
+  if (m < 0.4) return false;
+  const s = kind === K_GAS ? 0.5 : kind === K_LIQUID ? 0.2 : 0.15;
+  if (rnd() > (m - 0.4) * s) return false;
+  const steps = Math.min(3, 1 + ((m / 6) | 0));
+  let moved = false;
+  for (let k = 0; k < steps; k++) {
+    let dx = 0, dy = 0;
+    if (rnd() * m < Math.abs(ax)) dx = ax > 0 ? 1 : -1;
+    else dy = ay > 0 ? 1 : -1;
+    const nx = x + dx, ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) break;
+    const j = ny * W + nx, tj = type[j];
+    if (tj === EMPTY || (KIND[tj] === K_GAS && kind !== K_GAS)) {
+      swap(i, j); i = j; x = nx; y = ny; moved = true;
+    } else break;
+  }
+  return moved;
+}
+
+function movePowder(x, y, i, t) {
+  // 浮力：周りの液体より軽い粉は浮かび上がる
+  const ux = x + gUX, uy = y + gUY;
+  if (inb(ux, uy)) {
+    const u = uy * W + ux, tu = type[u];
+    if (KIND[tu] === K_LIQUID && DENS[tu] > DENS[t] && rnd() < 0.25) { swap(i, u); return; }
+  }
+  if (tryMove(i, x, y, gDX, gDY)) { EV.powder += PW[t]; EV.powderX += x * PW[t]; return; }
+  if (rnd() < SLIDE[t]) {
+    const ok = rnd() < 0.5
+      ? (tryMove(i, x, y, gA1X, gA1Y) || tryMove(i, x, y, gA2X, gA2Y))
+      : (tryMove(i, x, y, gA2X, gA2Y) || tryMove(i, x, y, gA1X, gA1Y));
+    if (ok) { EV.powder += PW[t]; EV.powderX += x * PW[t]; }
+  }
+}
+
+// 速度を持つ液体の弾道運動（落下の加速・噴流・しぶき）
+function moveBallistic(x, y, i, t) {
+  let ux = (lvx[i] + gNX * G_ACC) * 0.996, uy = (lvy[i] + gNY * G_ACC) * 0.996;
+  let sp = Math.hypot(ux, uy);
+  const cap = t === LAVA ? 3 : VMAXL;
+  if (sp > cap) { ux *= cap / sp; uy *= cap / sp; sp = cap; }
+  const ddx = rr(ux), ddy = rr(uy);
+  const steps = Math.max(Math.abs(ddx), Math.abs(ddy));
+  let cx = x, cy = y, blk = -2;
+  for (let s = 1; s <= steps; s++) {
+    const nx = x + Math.round(ddx * s / steps), ny = y + Math.round(ddy * s / steps);
+    if (nx === cx && ny === cy) continue;
+    if (!inb(nx, ny)) { blk = -1; break; }
+    const tj = type[ny * W + nx];
+    if (tj !== EMPTY && KIND[tj] !== K_GAS) { blk = ny * W + nx; break; }
+    cx = nx; cy = ny;
+  }
+  let j = i;
+  if (cx !== x || cy !== y) {
+    j = cy * W + cx;
+    swap(i, j);
+    if (sp > 1) { EV.liquid += 0.5; EV.liquidX += x * 0.5; }
+  }
+  if (blk === -2) { lvx[j] = ux; lvy[j] = uy; return; }
+
+  // 前を進む水滴にぶつかった場合は速度を保って待つ
+  if (blk >= 0 && KIND[type[blk]] === K_LIQUID && (lvx[blk] !== 0 || lvy[blk] !== 0)) {
+    lvx[j] = ux * 0.9; lvy[j] = uy * 0.9;
+    return;
+  }
+  if (sp > 1.2) { const w = Math.min(4, sp) * 0.3; EV.splash += w; EV.splashX += cx * w; }
+  // 固いものに勢いよく当たるとしぶきが跳ねる
+  if (sp > 2 && t !== LAVA && (blk < 0 || KIND[type[blk]] !== K_LIQUID) && rnd() < 0.4) {
+    const s = rnd() < 0.5;
+    const lx = s ? gRX : gLX, ly = s ? gRY : gLY, li = 1 / Math.hypot(lx, ly);
+    const a = sp * (0.2 + 0.25 * rnd()), b = sp * 0.25 * rnd();
+    lvx[j] = lx * li * a - gNX * b;
+    lvy[j] = ly * li * a - gNY * b;
+    return;
+  }
+  lvx[j] = 0; lvy[j] = 0;
+}
+
+function moveLiquid(x, y, i, t) {
+  if (lvx[i] !== 0 || lvy[i] !== 0) { moveBallistic(x, y, i, t); return; }
+  const bx = x + gDX, by = y + gDY;
+  if (inb(bx, by)) {
+    const b = by * W + bx, tb = type[b];
+    if (tb === EMPTY || KIND[tb] === K_GAS) {
+      lvx[i] = gNX * 0.6; lvy[i] = gNY * 0.6;
+      moveBallistic(x, y, i, t);
+      return;
+    }
+    if (canSink(i, b)) { swap(i, b); return; }
+  }
+  if (rnd() < 0.5) {
+    if (tryMove(i, x, y, gA1X, gA1Y) || tryMove(i, x, y, gA2X, gA2Y)) return;
+  } else {
+    if (tryMove(i, x, y, gA2X, gA2Y) || tryMove(i, x, y, gA1X, gA1Y)) return;
+  }
+  if (rnd() > FLOW[t]) return;
+  const sp = SPREAD[t];
+  const firstL = rnd() < 0.5;
+  for (let a = 0; a < 2; a++) {
+    const useL = (a === 0) === firstL;
+    const sx = useL ? gLX : gRX, sy = useL ? gLY : gRY;
+    let best = -1;
+    for (let s = 1; s <= sp; s++) {
+      const nx = x + sx * s, ny = y + sy * s;
+      if (!inb(nx, ny)) break;
+      const j = ny * W + nx, tj = type[j];
+      if (tj !== EMPTY && KIND[tj] !== K_GAS) break;
+      best = j;
+      if (typeAt(nx + gDX, ny + gDY) === EMPTY) break;
+    }
+    if (best >= 0) { swap(i, best); return; }
+  }
+}
+
+function moveGas(x, y, i, t) {
+  const v = rnd() < RISE[t] ? 1 : (rnd() < 0.3 ? -1 : 0);
+  const s = ((rnd() * 3) | 0) - 1;
+  const dx = sgn(v * gUX + s * gRX), dy = sgn(v * gUY + s * gRY);
+  if (dx === 0 && dy === 0) return;
+  const nx = x + dx, ny = y + dy;
+  if (!inb(nx, ny)) return;
+  const j = ny * W + nx, tj = type[j];
+  if (tj === EMPTY) swap(i, j);
+  else if (KIND[tj] === K_GAS && tj !== t && rnd() < 0.2) swap(i, j);
+}
+
+function updateParticles() {
+  const alt = (frame & 1) === 0;
+  for (let yy = 0; yy < H; yy++) {
+    const y = gDY > 0 ? H - 1 - yy : gDY < 0 ? yy : (alt ? yy : H - 1 - yy);
+    const row = y * W;
+    const ltr = gDX > 0 ? false : gDX < 0 ? true : ((frame + y) & 1) === 0;
+    for (let k = 0; k < W; k++) {
+      const x = ltr ? k : W - 1 - k, i = row + x, t = type[i];
+      if (t === EMPTY || stamp[i] === frame) continue;
+      if (react(x, y, i, t)) continue;
+      const kind = KIND[t];
+      if (kind === K_SOLID) continue;
+      if (S.air && airPush(x, y, i, kind)) continue;
+      if (kind === K_POWDER) movePowder(x, y, i, t);
+      else if (kind === K_LIQUID) moveLiquid(x, y, i, t);
+      else moveGas(x, y, i, t);
+    }
+  }
+}
+
+function step() {
+  frame++;
+  updateHeat();
+  if (S.air) updateAir();
+  updateHydro();
+  updateParticles();
+  if (S.rigid && typeof b2Step === 'function') b2Step();
+}
+
+/* ===================== Box2D 剛体物理 (Planck.js) ===================== */
+const PPM = 12;              // 1メートル = 12グリッドセル
+const B2_GRAV = 22;          // 重力加速度 (m/s^2)
+const V_CELL = 1 / (PPM * PPM);
+const B2_MAX_BODIES = 160;
+
+let b2World = null, b2Ground = null, b2Terrain = null, b2MouseJoint = null;
+let b2TerrainDirty = true, b2RebuildCd = 0;
+const b2Bodies = [];         // 動的な剛体（または描画対象の主剛体）
+const b2Anchors = [];        // ジョイント用の静的アンカー剛体
+const b2Links = [];          // 鎖などの補助リンク剛体
+const b2JointVisuals = [];   // ジョイント描画用情報
+const b2Vis = new Uint8Array(N);
+const b2PendingHits = [];
+let b2WM = null;
+
+function b2Init() {
+  if (typeof planck === 'undefined') {
+    toast('⚠ Box2Dライブラリ (Planck.js) の読み込みに失敗しました');
+    return;
+  }
+  const pl = planck;
+  b2World = new pl.World({ gravity: pl.Vec2(gNX * B2_GRAV, gNY * B2_GRAV), allowSleep: true });
+  b2WM = new pl.WorldManifold();
+
+  // 外枠の静的境界壁
+  b2Ground = b2World.createBody();
+  const wm = W / PPM, hm = H / PPM;
+  b2Ground.createFixture(pl.Box(wm * 0.5 + 1, 0.5, pl.Vec2(wm * 0.5, -0.5), 0), { friction: 0.4 });
+  b2Ground.createFixture(pl.Box(wm * 0.5 + 1, 0.5, pl.Vec2(wm * 0.5, hm + 0.5), 0), { friction: 0.4 });
+  b2Ground.createFixture(pl.Box(0.5, hm * 0.5 + 1, pl.Vec2(-0.5, hm * 0.5), 0), { friction: 0.4 });
+  b2Ground.createFixture(pl.Box(0.5, hm * 0.5 + 1, pl.Vec2(wm + 0.5, hm * 0.5), 0), { friction: 0.4 });
+
+  b2Terrain = b2World.createBody();
+
+  // 衝突インパルスの検出（音・ガラス破損・TNT衝撃起爆・地形ガラス破壊）
+  b2World.on('post-solve', (contact, impulse) => {
+    const ni = impulse.normalImpulses;
+    let total = 0;
+    for (let k = 0; k < ni.length; k++) total += ni[k];
+    if (total < 0.15) return;
+
+    const fA = contact.getFixtureA(), fB = contact.getFixtureB();
+    const bA = fA.getBody(), bB = fB.getBody();
+    const uA = bA.getUserData(), uB = bB.getUserData();
+    const fAu = fA.getUserData(), fBu = fB.getUserData();
+
+    let dvA = 0, dvB = 0;
+    if (uA && !uB) dvA = total / Math.max(0.05, bA.getMass());
+    else if (uB && !uA) dvB = total / Math.max(0.05, bB.getMass());
+    else if (uA && uB) {
+      const mA = bA.getMass(), mB = bB.getMass();
+      const eff = (mA * mB) / Math.max(0.05, mA + mB);
+      dvA = total / Math.max(0.05, eff);
+      dvB = dvA;
+    }
+
+    const maxDv = Math.max(dvA, dvB);
+    if (maxDv > 1.8) {
+      const refB = dvA >= dvB ? bA : bB;
+      const refU = refB.getUserData();
+      if (refU && refU.def) {
+        const amp = Math.min(1, maxDv / 16);
+        if (amp > EV.rbHit) {
+          EV.rbHit = amp;
+          EV.rbHitX = refB.getPosition().x * PPM;
+          EV.rbSfx = refU.def.sfx === 'metal' ? 2 : refU.def.sfx === 'rubber' ? 3 : refU.def.sfx === 'wood' ? 1 : 4;
+        }
+      }
+    }
+
+    if (uA && uA.def) {
+      if (uA.def.shatterImp && dvA > uA.def.shatterImp) uA.shatter = true;
+      if (uA.def.blastImp && dvA > uA.def.blastImp) uA.detonate = true;
+    }
+    if (uB && uB.def) {
+      if (uB.def.shatterImp && dvB > uB.def.shatterImp) uB.shatter = true;
+      if (uB.def.blastImp && dvB > uB.def.blastImp) uB.detonate = true;
+    }
+
+    if ((fAu && fAu.isTerrain) || (fBu && fBu.isTerrain)) {
+      const dynDv = (fAu && fAu.isTerrain) ? dvB : dvA;
+      if (dynDv > 7.5 && contact.getManifold().pointCount > 0) {
+        contact.getWorldManifold(b2WM);
+        const pt = b2WM.points[0];
+        if (pt) b2PendingHits.push({ gx: Math.round(pt.x * PPM), gy: Math.round(pt.y * PPM), dv: dynDv });
+      }
+    }
+  });
+  b2Ready = true;
+}
+
+function b2MarkTerrainDirty() {
+  b2TerrainDirty = true;
+}
+
+function b2SyncGravity() {
+  if (!b2World) return;
+  b2World.setGravity(planck.Vec2(gNX * B2_GRAV, gNY * B2_GRAV));
+  for (const b of b2Bodies) b.setAwake(true);
+  for (const b of b2Links) b.setAwake(true);
+}
+
+// セル配列の固体を貪欲矩形マージしてBox2D静的コライダーを構築
+function b2RebuildTerrain() {
+  if (!b2World || !b2Terrain) return;
+  const pl = planck;
+  for (let f = b2Terrain.getFixtureList(); f; ) {
+    const nx = f.getNext();
+    b2Terrain.destroyFixture(f);
+    f = nx;
+  }
+  b2Vis.fill(0);
+  const fOpt = { friction: 0.55, restitution: 0.15, userData: { isTerrain: true } };
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const i = row + x;
+      if (!BLOCK[type[i]] || b2Vis[i]) continue;
+      let w = 1;
+      while (x + w < W && BLOCK[type[row + x + w]] && !b2Vis[row + x + w]) w++;
+      let h = 1;
+      outer: while (y + h < H) {
+        const r2 = (y + h) * W;
+        for (let k = 0; k < w; k++) {
+          if (!BLOCK[type[r2 + x + k]] || b2Vis[r2 + x + k]) break outer;
+        }
+        h++;
+      }
+      for (let yy = 0; yy < h; yy++) {
+        const r2 = (y + yy) * W + x;
+        for (let xx = 0; xx < w; xx++) b2Vis[r2 + xx] = 1;
+      }
+      const hx = (w / PPM) * 0.5, hy = (h / PPM) * 0.5;
+      const cx = (x + w * 0.5) / PPM, cy = (y + h * 0.5) / PPM;
+      b2Terrain.createFixture(pl.Box(hx, hy, pl.Vec2(cx, cy), 0), fOpt);
+    }
+  }
+  b2TerrainDirty = false;
+}
+
+function b2ClearBodies() {
+  if (!b2World) return;
+  if (b2MouseJoint) {
+    b2World.destroyJoint(b2MouseJoint);
+    b2MouseJoint = null;
+  }
+  for (const b of b2Bodies) b2World.destroyBody(b);
+  for (const b of b2Links) b2World.destroyBody(b);
+  for (const b of b2Anchors) b2World.destroyBody(b);
+  b2Bodies.length = 0;
+  b2Links.length = 0;
+  b2Anchors.length = 0;
+  b2JointVisuals.length = 0;
+  b2PendingHits.length = 0;
+}
+
+function b2DestroyBody(body) {
+  if (!b2World || !body) return;
+  if (b2MouseJoint && (b2MouseJoint.getBodyA() === body || b2MouseJoint.getBodyB() === body)) {
+    b2World.destroyJoint(b2MouseJoint);
+    b2MouseJoint = null;
+  }
+  const ud = body.getUserData();
+  if (ud && ud.ownedAnchors) {
+    for (const a of ud.ownedAnchors) {
+      const idx = b2Anchors.indexOf(a);
+      if (idx >= 0) b2Anchors.splice(idx, 1);
+      b2World.destroyBody(a);
+    }
+  }
+  if (ud && ud.ownedLinks) {
+    for (const l of ud.ownedLinks) {
+      const idx = b2Links.indexOf(l);
+      if (idx >= 0) b2Links.splice(idx, 1);
+      b2World.destroyBody(l);
+    }
+  }
+  for (let k = b2JointVisuals.length - 1; k >= 0; k--) {
+    if (b2JointVisuals[k].owner === body) b2JointVisuals.splice(k, 1);
+  }
+  let idx = b2Bodies.indexOf(body);
+  if (idx >= 0) b2Bodies.splice(idx, 1);
+  idx = b2Links.indexOf(body);
+  if (idx >= 0) b2Links.splice(idx, 1);
+  b2World.destroyBody(body);
+}
+
+function b2RadiusForBrush(r) {
+  return Math.max(3, Math.min(16, r || 6));
+}
+
+function b2MakePolyVerts(rCells) {
+  const n = 5 + ((rnd() * 3) | 0);
+  const verts = [];
+  const rm = rCells / PPM;
+  for (let k = 0; k < n; k++) {
+    const ang = (k / n) * Math.PI * 2 + (rnd() - 0.5) * (Math.PI / n * 0.7);
+    const rad = rm * (0.72 + rnd() * 0.4);
+    verts.push(planck.Vec2(Math.cos(ang) * rad, Math.sin(ang) * rad));
+  }
+  return verts;
+}
+
+function b2Spawn(defId, gx, gy, sizeCells, vxMs = 0, vyMs = 0, angle = 0) {
+  if (!b2World) return null;
+  if (b2Bodies.length >= B2_MAX_BODIES) {
+    b2DestroyBody(b2Bodies[0]);
+  }
+  const def = RIGID_MAP[defId];
+  if (!def) return null;
+  const pl = planck;
+  const r = b2RadiusForBrush(sizeCells);
+  const wx = Math.max(1, Math.min(W - 1, gx)) / PPM;
+  const wy = Math.max(1, Math.min(H - 1, gy)) / PPM;
+  const rm = r / PPM;
+  const maxV = 24;
+  const sp = Math.hypot(vxMs, vyMs);
+  if (sp > maxV) { vxMs *= maxV / sp; vyMs *= maxV / sp; }
+
+  const ud = {
+    def,
+    temp: def.t0 !== undefined ? def.t0 : S.ambient,
+    hp: def.hpMax,
+    hpMax: def.hpMax,
+    burning: false,
+    shatter: false,
+    detonate: false,
+    sizeCells: r,
+    areaCells: Math.PI * r * r,
+    ownedAnchors: [],
+    ownedLinks: []
+  };
+
+  if (def.shape === 'spinner') {
+    const pin = b2World.createBody({ type: 'static', position: pl.Vec2(wx, wy) });
+    b2Anchors.push(pin);
+    const body = b2World.createDynamicBody({
+      position: pl.Vec2(wx, wy),
+      angle,
+      angularDamping: 0.35,
+      linearDamping: 0.05
+    });
+    const len = rm * 1.9, th = Math.max(0.14, rm * 0.24);
+    const fOpt = { density: def.density, friction: def.friction, restitution: def.restitution };
+    body.createFixture(pl.Box(len, th), fOpt);
+    body.createFixture(pl.Box(th, len), fOpt);
+    ud.areaCells = (4 * len * th * 2 - 4 * th * th) * PPM * PPM;
+    ud.ownedAnchors.push(pin);
+    body.setUserData(ud);
+    b2World.createJoint(pl.RevoluteJoint({ collideConnected: false }, pin, body, pl.Vec2(wx, wy)));
+    b2JointVisuals.push({ type: 'pin', owner: body, a: pin, b: body });
+    b2Bodies.push(body);
+    return body;
+  }
+
+  if (def.shape === 'pendulum') {
+    const pin = b2World.createBody({ type: 'static', position: pl.Vec2(wx, wy) });
+    b2Anchors.push(pin);
+    const nLinks = 3;
+    const linkLen = Math.max(0.38, rm * 0.72);
+    const linkW = Math.max(0.1, rm * 0.14);
+    let prev = pin;
+    const ownedLinks = [];
+    for (let k = 0; k < nLinks; k++) {
+      const ly = wy + (k + 0.5) * linkLen;
+      const link = b2World.createDynamicBody({ position: pl.Vec2(wx, ly), angularDamping: 0.2 });
+      link.createFixture(pl.Box(linkW, linkLen * 0.5), { density: 1.2, friction: 0.2, restitution: 0.1 });
+      link.setUserData({ isLink: true, def, temp: S.ambient, hp: 999, hpMax: 999, areaCells: linkW * linkLen * 2 * PPM * PPM });
+      b2World.createJoint(pl.RevoluteJoint({ collideConnected: false }, prev, link, pl.Vec2(wx, wy + k * linkLen)));
+      b2Links.push(link);
+      ownedLinks.push(link);
+      prev = link;
+    }
+    const bobR = Math.max(0.28, rm * 0.85);
+    const bobY = wy + nLinks * linkLen + bobR * 0.8;
+    const bob = b2World.createDynamicBody({
+      position: pl.Vec2(wx, bobY),
+      linearVelocity: pl.Vec2(vxMs, vyMs),
+      bullet: true,
+      angularDamping: 0.1
+    });
+    bob.createFixture(pl.Circle(bobR), { density: def.density, friction: def.friction, restitution: def.restitution });
+    ud.areaCells = Math.PI * (bobR * PPM) * (bobR * PPM);
+    ud.ownedAnchors.push(pin);
+    ud.ownedLinks = ownedLinks;
+    bob.setUserData(ud);
+    b2World.createJoint(pl.RevoluteJoint({ collideConnected: false }, prev, bob, pl.Vec2(wx, wy + nLinks * linkLen)));
+    b2JointVisuals.push({ type: 'chain', owner: bob, pin, links: ownedLinks, bob });
+    b2Bodies.push(bob);
+    return bob;
+  }
+
+  const body = b2World.createDynamicBody({
+    position: pl.Vec2(wx, wy),
+    angle,
+    linearVelocity: pl.Vec2(vxMs, vyMs),
+    linearDamping: 0.04,
+    angularDamping: 0.08,
+    bullet: true
+  });
+  const fOpt = { density: def.density, friction: def.friction, restitution: def.restitution };
+  if (def.shape === 'circle') {
+    body.createFixture(pl.Circle(rm), fOpt);
+    ud.areaCells = Math.PI * r * r;
+  } else if (def.shape === 'domino') {
+    const hx = Math.max(0.15, rm * 0.34), hy = Math.max(0.45, rm * 1.45);
+    body.createFixture(pl.Box(hx, hy), fOpt);
+    ud.areaCells = (2 * hx * PPM) * (2 * hy * PPM);
+  } else if (def.shape === 'poly') {
+    const verts = b2MakePolyVerts(r);
+    body.createFixture(pl.Polygon(verts), fOpt);
+    let area2 = 0;
+    for (let k = 0; k < verts.length; k++) {
+      const a = verts[k], b = verts[(k + 1) % verts.length];
+      area2 += a.x * b.y - b.x * a.y;
+    }
+    ud.areaCells = Math.max(8, Math.abs(area2) * 0.5 * PPM * PPM);
+  } else {
+    const hx = rm * 0.92, hy = rm * 0.92;
+    body.createFixture(pl.Box(hx, hy), fOpt);
+    ud.areaCells = (2 * hx * PPM) * (2 * hy * PPM);
+  }
+  body.setUserData(ud);
+  b2Bodies.push(body);
+  return body;
+}
+
+const b2TmpPt = { x: 0, y: 0 };
+function b2PointInFixture(fixture, lx, ly, pad = 0.015) {
+  const sh = fixture.getShape();
+  if (sh.m_type === 'circle') {
+    const dx = lx - sh.m_p.x, dy = ly - sh.m_p.y;
+    const r = sh.m_radius + pad;
+    return dx * dx + dy * dy <= r * r;
+  }
+  const verts = sh.m_vertices, norms = sh.m_normals, cnt = sh.m_count;
+  for (let k = 0; k < cnt; k++) {
+    const v = verts[k], n = norms[k];
+    if (n.x * (lx - v.x) + n.y * (ly - v.y) > pad) return false;
+  }
+  return true;
+}
+
+function b2DisplaceCell(i, gx, gy, vxB, vyB, isLiq) {
+  // 剛体の進行方向または反重力方向へ重なった粒子を押し出す
+  const spd = Math.hypot(vxB, vyB);
+  let dx0 = 0, dy0 = 0;
+  if (spd > 0.35) { dx0 = vxB / spd; dy0 = vyB / spd; }
+  else { dx0 = gUX; dy0 = gUY; }
+  const sx = Math.round(dx0), sy = Math.round(dy0);
+  const dirs = [
+    [sx, sy],
+    [gUX, gUY],
+    [gLX, gLY],
+    [gRX, gRY],
+    [sx + gUX, sy + gUY],
+    [gLX + gUX, gLY + gUY],
+    [gRX + gUX, gRY + gUY]
+  ];
+  for (let r = 1; r <= 2; r++) {
+    for (let d = 0; d < dirs.length; d++) {
+      const nx = gx + dirs[d][0] * r, ny = gy + dirs[d][1] * r;
+      if (!inb(nx, ny)) continue;
+      const j = ny * W + nx, tj = type[j];
+      if (tj === EMPTY || (isLiq && KIND[tj] === K_GAS)) {
+        swap(i, j);
+        if (isLiq) {
+          lvx[j] = Math.max(-VMAXL, Math.min(VMAXL, vxB * (PPM / 60) * 0.9 + (rnd() - 0.5) * 0.8 - gNX * 0.3));
+          lvy[j] = Math.max(-VMAXL, Math.min(VMAXL, vyB * (PPM / 60) * 0.9 + (rnd() - 0.5) * 0.8 - gNY * 0.3));
+        }
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// 剛体とセル空間の双方向連成（浮力・流体抵抗・押しのけ・風・熱交換・燃焼/腐食）
+function b2CoupleBody(body, isLink) {
+  const ud = body.getUserData();
+  if (!ud) return;
+  const def = ud.def;
+  const xf = body.getTransform();
+  const px = xf.p.x, py = xf.p.y, c = xf.q.c, s = xf.q.s;
+  const mass = Math.max(0.05, body.getMass());
+  const areaCells = Math.max(4, ud.areaCells);
+
+  // 空気の風・気圧勾配との連成
+  if (S.air) {
+    const cgx = (px * PPM) | 0, cgy = (py * PPM) | 0;
+    if (inb(cgx, cgy)) {
+      const ax = cgx >> 2, ay = cgy >> 2, a = ay * AW + ax;
+      const dpx = (ax > 0 ? pv[a - 1] : pv[a]) - (ax < AW - 1 ? pv[a + 1] : pv[a]);
+      const dpy = (ay > 0 ? pv[a - AW] : pv[a]) - (ay < AH - 1 ? pv[a + AW] : pv[a]);
+      const scale = Math.sqrt(areaCells) * 0.28;
+      const fxAir = (vx[a] * 0.5 + dpx * 0.45) * scale;
+      const fyAir = (vy[a] * 0.5 + dpy * 0.45) * scale;
+      const wakeAir = Math.abs(vx[a]) + Math.abs(vy[a]) + Math.abs(dpx) + Math.abs(dpy) > 0.8;
+      body.applyForceToCenter(planck.Vec2(fxAir, fyAir), wakeAir);
+      const lv = body.getLinearVelocity();
+      if (!blocked[a] && (Math.abs(lv.x) + Math.abs(lv.y)) > 1.5) {
+        vx[a] = clampV(vx[a] + lv.x * 0.02);
+        vy[a] = clampV(vy[a] + lv.y * 0.02);
+      }
+    }
+  }
+
+  const pl = planck;
+  let fireHits = 0, acidHits = 0, lavaHits = 0;
+
+  for (let f = body.getFixtureList(); f; f = f.getNext()) {
+    const sh = f.getShape();
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    if (sh.m_type === 'circle') {
+      const cx = px + c * sh.m_p.x - s * sh.m_p.y;
+      const cy = py + s * sh.m_p.x + c * sh.m_p.y;
+      minX = cx - sh.m_radius; maxX = cx + sh.m_radius;
+      minY = cy - sh.m_radius; maxY = cy + sh.m_radius;
+    } else {
+      for (let k = 0; k < sh.m_count; k++) {
+        const v = sh.m_vertices[k];
+        const wx = px + c * v.x - s * v.y;
+        const wy = py + s * v.x + c * v.y;
+        if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+        if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+      }
+    }
+
+    const gx0 = Math.max(0, Math.floor(minX * PPM) - 1);
+    const gx1 = Math.min(W - 1, Math.ceil(maxX * PPM) + 1);
+    const gy0 = Math.max(0, Math.floor(minY * PPM) - 1);
+    const gy1 = Math.min(H - 1, Math.ceil(maxY * PPM) + 1);
+
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const wy = (gy + 0.5) / PPM;
+      const dwy = wy - py;
+      const row = gy * W;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const wx = (gx + 0.5) / PPM;
+        const dwx = wx - px;
+        const lx = c * dwx + s * dwy;
+        const ly = -s * dwx + c * dwy;
+        const inside = b2PointInFixture(f, lx, ly, 0.015);
+        const i = row + gx, t = type[i], kind = KIND[t];
+        if (!inside) {
+          // 固体・火との接触面での熱伝導
+          if (!isLink && (kind === K_SOLID || t === FIRE) && b2PointInFixture(f, lx, ly, 0.11)) {
+            if (def.id === 'box_ice' && ud.temp < 0) temp[i] += (-10 - temp[i]) * 0.08;
+            const kContact = Math.min(0.28, Math.min(def.cond, COND[t]) * 2.2 + 0.02);
+            const dT = (temp[i] - ud.temp) * kContact;
+            temp[i] -= dT * 0.25;
+            ud.temp += dT / Math.max(3, areaCells * def.density * 0.4);
+            if (t === FIRE) fireHits++;
+          }
+          continue;
+        }
+
+        // 熱交換
+        if (!isLink) {
+          if (def.id === 'box_ice' && ud.temp < 0) temp[i] += (-10 - temp[i]) * 0.08;
+          const kCond = Math.min(0.28, def.cond * (kind === K_LIQUID ? 1.5 : t === EMPTY ? 0.1 : 0.75));
+          const dT = (temp[i] - ud.temp) * kCond;
+          temp[i] -= dT * 0.35;
+          ud.temp += dT / Math.max(3, areaCells * def.density * 0.55);
+        }
+
+        if (kind === K_LIQUID) {
+          const lDens = t === LAVA ? 2.8 : t === SALTWATER ? 1.1 : t === ACID ? 1.1 : t === OIL ? 0.78 : t === LN2 ? 0.85 : 1.0;
+          // アルキメデスの原理による浮力（重力と反対向き）
+          const fb = lDens * V_CELL * B2_GRAV;
+          const pt = pl.Vec2(wx, wy);
+          const vB = body.getLinearVelocityFromWorldPoint(pt);
+          const vLx = lvx[i] * (60 / PPM), vLy = lvy[i] * (60 / PPM);
+          const relSp = Math.abs(vLx - vB.x) + Math.abs(vLy - vB.y);
+          const wakeLiq = relSp > 0.45 || !body.isAwake();
+          body.applyForce(pl.Vec2(-gNX * fb, -gNY * fb), pt, wakeLiq);
+
+          // 流体抵抗と水流からの抗力
+          const kDrag = (7.5 * lDens * mass) / areaCells;
+          body.applyForce(pl.Vec2((vLx - vB.x) * kDrag, (vLy - vB.y) * kDrag), pt, wakeLiq);
+
+          // 押しのけ・水しぶき
+          if (!isLink) {
+            const sp = Math.hypot(vB.x, vB.y);
+            if ((sp > 0.55 || rnd() < 0.25) && b2DisplaceCell(i, gx, gy, vB.x, vB.y, true)) {
+              if (sp > 2.4) {
+                const w = Math.min(3, sp * 0.35);
+                EV.splash += w; EV.splashX += gx * w;
+              }
+            }
+          }
+          if (t === ACID) acidHits++;
+          if (t === LAVA) lavaHits++;
+        } else if (kind === K_POWDER && !isLink) {
+          const pt = pl.Vec2(wx, wy);
+          const vB = body.getLinearVelocityFromWorldPoint(pt);
+          const sp = Math.hypot(vB.x, vB.y);
+          if ((t === ANT || t === WORM || t === FISH || t === BIRD) && sp > 3.2 && mass > 0.6) {
+            die(i, temp[i]);
+            continue;
+          }
+          if (t === GUNPOWDER && ud.temp > 180) {
+            explode(gx, gy, i, (gy >> 2) * AW + (gx >> 2), 1.5, 0);
+            continue;
+          }
+          const displaced = b2DisplaceCell(i, gx, gy, vB.x, vB.y, false);
+          // 押し出せない密な粉体からは支持力と摩擦を受ける
+          if (!displaced) {
+            const fs = 1.35 * V_CELL * B2_GRAV;
+            const kGran = (10.0 * mass) / areaCells;
+            body.applyForce(pl.Vec2(-gNX * fs - vB.x * kGran, -gNY * fs - vB.y * kGran), pt, false);
+          }
+        } else if (t === FIRE) {
+          fireHits++;
+          ud.temp += (900 - ud.temp) * 0.05;
+        } else if (t === GAS && ud.temp > 200) {
+          ignite(i, 15);
+          EV.ign++; EV.ignX += gx;
+        }
+      }
+    }
+  }
+
+  if (!isLink) {
+    if (fireHits > 0 && def.burnTemp && ud.temp >= def.burnTemp) ud.burning = true;
+    if (fireHits > 0 && def.id === 'box_tnt') ud.detonate = true;
+    if (lavaHits > 0 && def.burnTemp) ud.burning = true;
+    if (acidHits > 0 && !def.acidResist) {
+      ud.hp -= Math.min(3, acidHits * 0.25);
+      EV.acid += 0.2; EV.acidX += px * PPM * 0.2;
+    }
+  }
+}
+
+function b2SpawnDebris(body, elId, count, tOverride) {
+  const pos = body.getPosition();
+  const lv = body.getLinearVelocity();
+  const ud = body.getUserData();
+  const rad = Math.max(2, (ud ? ud.sizeCells : 5) * 0.9);
+  const cx = Math.round(pos.x * PPM), cy = Math.round(pos.y * PPM);
+  let left = count;
+  for (let k = 0; k < count * 4 && left > 0; k++) {
+    const ang = rnd() * Math.PI * 2, d = rnd() * rad;
+    const x = cx + Math.round(Math.cos(ang) * d), y = cy + Math.round(Math.sin(ang) * d);
+    if (!inb(x, y)) continue;
+    const i = y * W + x;
+    if (type[i] === EMPTY || KIND[type[i]] === K_GAS) {
+      place(i, elId);
+      temp[i] = tOverride !== undefined ? tOverride : (ud ? ud.temp : S.ambient);
+      if (KIND[elId] === K_LIQUID) {
+        lvx[i] = Math.max(-VMAXL, Math.min(VMAXL, lv.x * (PPM / 60) + (rnd() - 0.5) * 1.5));
+        lvy[i] = Math.max(-VMAXL, Math.min(VMAXL, lv.y * (PPM / 60) + (rnd() - 0.5) * 1.5));
+      }
+      left--;
+    }
+  }
+}
+
+function b2ApplyExplosion(gx, gy, power) {
+  if (!b2World || !S.rigid) return;
+  const ex = gx / PPM, ey = gy / PPM;
+  const radM = (12 + power * 4) / PPM;
+  const all = [...b2Bodies, ...b2Links];
+  for (const b of all) {
+    const p = b.getWorldCenter();
+    const dx = p.x - ex, dy = p.y - ey;
+    const d = Math.hypot(dx, dy);
+    if (d > radM) continue;
+    const falloff = Math.max(0.05, 1 - d / radM);
+    const nx = d > 1e-4 ? dx / d : (rnd() - 0.5);
+    const ny = d > 1e-4 ? dy / d : -1;
+    const jMag = power * 2.8 * falloff * Math.sqrt(Math.max(0.2, b.getMass()));
+    b.applyLinearImpulse(planck.Vec2(nx * jMag, ny * jMag), p, true);
+    const ud = b.getUserData();
+    if (ud) {
+      ud.temp = Math.min(3000, ud.temp + power * 90 * falloff);
+      if (ud.def && ud.def.shatterImp && power * falloff > 2.8) ud.shatter = true;
+      if (ud.def && ud.def.blastImp && power * falloff > 2.2) ud.detonate = true;
+    }
+  }
+}
+
+function b2Step() {
+  if (!b2World) return;
+  if (b2TerrainDirty && b2RebuildCd <= 0) {
+    b2RebuildTerrain();
+    b2RebuildCd = 2;
+  } else if (b2RebuildCd > 0) {
+    b2RebuildCd--;
+  }
+
+  for (let k = 0; k < b2Bodies.length; k++) b2CoupleBody(b2Bodies[k], false);
+  for (let k = 0; k < b2Links.length; k++) b2CoupleBody(b2Links[k], true);
+
+  b2World.step(1 / 60, 8, 3);
+
+  // 衝突によるセル側のガラス・C4破壊処理
+  for (let k = 0; k < b2PendingHits.length; k++) {
+    const h = b2PendingHits[k];
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const nx = h.gx + dx, ny = h.gy + dy;
+        if (!inb(nx, ny)) continue;
+        const j = ny * W + nx, tj = type[j];
+        if (tj === GLASS && h.dv > 7.5 && rnd() < 0.65) {
+          setType(j, BGLASS);
+          EV.glass++; EV.glassX += nx;
+          b2TerrainDirty = true;
+        } else if (tj === C4 && h.dv > 11.5) {
+          explode(nx, ny, j, (ny >> 2) * AW + (nx >> 2), 10, 2);
+          b2TerrainDirty = true;
+        }
+      }
+    }
+  }
+  b2PendingHits.length = 0;
+
+  // 熱・燃焼・融解・破損・爆発の後処理
+  for (let k = b2Bodies.length - 1; k >= 0; k--) {
+    const b = b2Bodies[k], ud = b.getUserData();
+    if (!ud) continue;
+    const p = b.getPosition();
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < -8 || p.x > W / PPM + 8 || p.y < -8 || p.y > H / PPM + 8) {
+      b2DestroyBody(b);
+      continue;
+    }
+    const def = ud.def;
+    const gx = Math.round(p.x * PPM), gy = Math.round(p.y * PPM);
+
+    // 周囲環境温度への緩やかな放熱
+    ud.temp += (S.ambient - ud.temp) * 0.0008;
+    if (ud.temp < -273) ud.temp = -273;
+    if (ud.temp > 3000) ud.temp = 3000;
+
+    if (def.burnTemp && ud.temp >= def.burnTemp && !ud.burning) {
+      ud.burning = true;
+      EV.ign += 0.5; EV.ignX += gx * 0.5;
+    }
+    if (ud.burning) {
+      ud.temp = Math.max(ud.temp, 680);
+      ud.hp -= 0.45;
+      if (rnd() < 0.35) b2SpawnDebris(b, rnd() < 0.7 ? FIRE : SMOKE, 1, 900);
+      if (ud.hp <= 0) {
+        b2SpawnDebris(b, ASH, Math.max(6, Math.round(ud.areaCells * 0.25)), 600);
+        b2SpawnDebris(b, FIRE, 5, 900);
+        b2DestroyBody(b);
+        continue;
+      }
+    }
+
+    if (def.id === 'box_ice' && ud.temp > 0) {
+      ud.hp -= Math.min(3.5, ud.temp * 0.07 + 0.15);
+      if (rnd() < 0.25) {
+        b2SpawnDebris(b, WATER, 1, 2);
+        EV.melt++; EV.meltX += gx;
+      }
+      if (ud.hp <= 0) {
+        b2SpawnDebris(b, WATER, Math.max(10, Math.round(ud.areaCells * 0.55)), 2);
+        b2DestroyBody(b);
+        continue;
+      }
+    } else if (def.meltTemp !== undefined && def.meltTemp > 0 && ud.temp > def.meltTemp) {
+      ud.hp -= (ud.temp - def.meltTemp) * 0.02 + 0.6;
+      if (ud.hp <= 0) {
+        b2SpawnDebris(b, LAVA, Math.max(10, Math.round(ud.areaCells * 0.5)), 1500);
+        b2DestroyBody(b);
+        continue;
+      }
+    }
+
+    if (ud.hp <= 0 && !ud.burning) {
+      b2SpawnDebris(b, SMOKE, 6, ud.temp);
+      b2DestroyBody(b);
+      continue;
+    }
+
+    if (ud.shatter) {
+      b2SpawnDebris(b, BGLASS, Math.max(12, Math.round(ud.areaCells * 0.65)), ud.temp);
+      EV.glass += 6; EV.glassX += gx * 6;
+      b2DestroyBody(b);
+      continue;
+    }
+
+    if (ud.detonate) {
+      b2DestroyBody(b);
+      const cx = Math.max(1, Math.min(W - 2, gx)), cy = Math.max(1, Math.min(H - 2, gy));
+      const idx = cy * W + cx, ai = (cy >> 2) * AW + (cx >> 2);
+      explode(cx, cy, idx, ai, 12, 3);
+      b2TerrainDirty = true;
+    }
+  }
+}
+
+function b2PickBody(wx, wy, includeLinks = true) {
+  if (!b2World) return null;
+  const pt = planck.Vec2(wx, wy);
+  let hit = null;
+  const eps = 0.25;
+  b2World.queryAABB(planck.AABB(planck.Vec2(wx - eps, wy - eps), planck.Vec2(wx + eps, wy + eps)), fixture => {
+    const b = fixture.getBody();
+    if (b.getType() !== 'dynamic') return true;
+    if (!includeLinks && b.getUserData() && b.getUserData().isLink) return true;
+    if (fixture.testPoint(pt)) { hit = b; return false; }
+    return true;
+  });
+  return hit;
+}
+
+function b2StartGrab(gx, gy) {
+  if (!b2World || !b2Ground) return false;
+  const wx = gx / PPM, wy = gy / PPM;
+  const hit = b2PickBody(wx, wy, true);
+  if (!hit) return false;
+  if (b2MouseJoint) b2World.destroyJoint(b2MouseJoint);
+  b2MouseJoint = b2World.createJoint(planck.MouseJoint({
+    maxForce: 1400 * Math.max(0.3, hit.getMass()),
+    frequencyHz: 6,
+    dampingRatio: 0.75
+  }, b2Ground, hit, planck.Vec2(wx, wy)));
+  hit.setAwake(true);
+  return true;
+}
+
+function b2MoveGrab(gx, gy) {
+  if (b2MouseJoint) b2MouseJoint.setTarget(planck.Vec2(gx / PPM, gy / PPM));
+}
+
+function b2EndGrab() {
+  if (b2MouseJoint && b2World) {
+    b2World.destroyJoint(b2MouseJoint);
+    b2MouseJoint = null;
+  }
+}
+
+function b2EraseAt(gx, gy, rCells) {
+  if (!b2World) return;
+  const wx = gx / PPM, wy = gy / PPM, rm = Math.max(0.3, rCells / PPM);
+  const hitSet = new Set();
+  b2World.queryAABB(planck.AABB(planck.Vec2(wx - rm, wy - rm), planck.Vec2(wx + rm, wy + rm)), fixture => {
+    const b = fixture.getBody();
+    if (b.getType() !== 'dynamic') return true;
+    const ud = b.getUserData();
+    if (ud && ud.isLink) return true;
+    hitSet.add(b);
+    return true;
+  });
+  for (const b of hitSet) b2DestroyBody(b);
+}
+
+/* ===================== サウンドエンジン（Web Audio 合成） ===================== */
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const SFX = (() => {
+  const cfg = { volume: 0.7, muted: false, ambient: true, devices: true, ui: true };
+  let ctx = null, master = null, dry = null, revIn = null, analyser = null, abuf = null, abufB = null;
+  let white, pink, brown, clipCurve;
+  let onState = null, sessionDone = false, keepAlive = null;
+  const L = {};
+  const pend = { boomP: 0, boomX: 0, glassN: 0, glassX: 0, ignN: 0, ignX: 0 };
+  const last = { boom: -1, glass: -1, ign: -1, crack: -1, crunch: -1, drip: -1, rb: -1 };
+  const ema = { boil: 0, siz: 0, liquid: 0, powder: 0, acid: 0, jet: 0 };
+
+  const panX = x => Math.max(-1, Math.min(1, (x / W) * 2 - 1)) * 0.8;
+  const cnt = l => { const f = Math.floor(l); return f + (rnd() < l - f ? 1 : 0); };
+  const isOn = () => !!ctx && ctx.state === 'running';
+
+  /* ---- iOS: 消音スイッチ対策（audioSession / 無音audio要素） ---- */
+  function silentWavURL() {
+    const sr = 8000, n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let k = 0; k < s.length; k++) v.setUint8(o + k, s.charCodeAt(k)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function iosSession() {
+    if (sessionDone) return;
+    try {
+      if (navigator.audioSession && 'type' in navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+        sessionDone = true;
+        return;
+      }
+    } catch (e) { /* 非対応 */ }
+    if (!IS_IOS) { sessionDone = true; return; }
+    try {
+      if (!keepAlive) {
+        keepAlive = document.createElement('audio');
+        keepAlive.setAttribute('playsinline', '');
+        keepAlive.setAttribute('x-webkit-airplay', 'deny');
+        keepAlive.loop = true;
+        keepAlive.src = silentWavURL();
+      }
+      const pr = keepAlive.play();
+      if (pr && pr.then) pr.then(() => { sessionDone = true; }).catch(() => {});
+      else sessionDone = true;
+    } catch (e) { /* 無視 */ }
+  }
+
+  /* ---- バッファ生成 ---- */
+  function makeNoise(kind, sec) {
+    const sr = ctx.sampleRate, len = Math.floor(sr * sec), F = Math.floor(sr * 0.05);
+    const g = new Float32Array(len + F);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, lastV = 0;
+    for (let i = 0; i < len + F; i++) {
+      const w = rnd() * 2 - 1;
+      if (kind === 'white') {
+        g[i] = w;
+      } else if (kind === 'pink') {
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.969 * b2 + w * 0.153852;
+        b3 = 0.8665 * b3 + w * 0.3104856;
+        b4 = 0.55 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.016898;
+        g[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+        b6 = w * 0.115926;
+      } else {
+        lastV = (lastV + 0.02 * w) / 1.02;
+        g[i] = lastV * 3.5;
+      }
+    }
+    const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      if (i < F) { const m = i / F; d[i] = g[i] * m + g[len + i] * (1 - m); }
+      else d[i] = g[i];
+    }
+    return buf;
+  }
+
+  function makeIR(sec, decay) {
+    const sr = ctx.sampleRate, len = Math.floor(sr * sec);
+    const buf = ctx.createBuffer(2, len, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const a = 0.1 + 0.85 * t;
+        lp += (1 - a) * ((rnd() * 2 - 1) - lp);
+        d[i] = lp * Math.pow(1 - t, decay) * (1 + a * 1.6);
+      }
+      for (let k = 0; k < 10; k++) {
+        const p = Math.floor(sr * (0.006 + rnd() * 0.08));
+        if (p < len) d[p] += (rnd() < 0.5 ? -1 : 1) * (0.6 - k * 0.05);
+      }
+    }
+    return buf;
+  }
+
+  /* ---- ノード補助 ---- */
+  function filt(typeName, f, q) {
+    const b = ctx.createBiquadFilter();
+    b.type = typeName;
+    b.frequency.value = f;
+    if (q !== undefined) b.Q.value = q;
+    return b;
+  }
+  function chain(...nodes) {
+    for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]);
+    return nodes[nodes.length - 1];
+  }
+  function gainEnv(t, a, peak, d) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+    return g;
+  }
+  function noise(buf, t, dur) {
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    const maxOff = Math.max(0, buf.duration - dur - 0.1);
+    s.start(t, rnd() * maxOff, dur + 0.05);
+    return s;
+  }
+  function loopSrc(buf) {
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.loop = true;
+    s.start(0, rnd() * buf.duration * 0.9);
+    return s;
+  }
+  function level() { const g = ctx.createGain(); g.gain.value = 0; return g; }
+  function set(param, v, tau) { param.setTargetAtTime(v, ctx.currentTime, tau); }
+
+  // StereoPanner 非対応の古い Safari では PannerNode で代用
+  function makePan() {
+    if (typeof ctx.createStereoPanner === 'function') {
+      const p = ctx.createStereoPanner();
+      return { node: p, pan: p.pan };
+    }
+    const p = ctx.createPanner();
+    p.panningModel = 'equalpower';
+    const setP = v => {
+      const a = Math.max(-1, Math.min(1, v)) * Math.PI / 2;
+      if (p.positionX) { p.positionX.value = Math.sin(a); p.positionY.value = 0; p.positionZ.value = -Math.cos(a); }
+      else p.setPosition(Math.sin(a), 0, -Math.cos(a));
+    };
+    setP(0);
+    const fake = {
+      setTargetAtTime: v => setP(v),
+      set value(v) { setP(v); },
+      get value() { return 0; }
+    };
+    return { node: p, pan: fake };
+  }
+
+  function persistentBus(send) {
+    const g = ctx.createGain(), P = makePan(), s = ctx.createGain();
+    s.gain.value = send;
+    g.connect(P.node); P.node.connect(dry); P.node.connect(s); s.connect(revIn);
+    return { in: g, pan: P.pan };
+  }
+  function oneShotBus(pan, send, lifeSec) {
+    const g = ctx.createGain(), P = makePan(), s = ctx.createGain();
+    P.pan.value = pan;
+    s.gain.value = send;
+    g.connect(P.node); P.node.connect(dry); P.node.connect(s); s.connect(revIn);
+    setTimeout(() => { g.disconnect(); P.node.disconnect(); s.disconnect(); }, (lifeSec + 0.5) * 1000);
+    return g;
+  }
+
+  /* ---- 音の素材 ---- */
+  function grain(out, t, buf, ftype, f, q, dur, amp) {
+    chain(noise(buf, t, dur), filt(ftype, f, q), gainEnv(t, 0.0008, amp, dur), out);
+  }
+  function bubble(out, t, f0, dur, amp, rise) {
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * rise, t + dur);
+    const g = gainEnv(t, 0.002, amp, dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function ring(out, t, f, dur, amp) {
+    const o = ctx.createOscillator();
+    o.frequency.value = f;
+    const g = gainEnv(t, 0.0008, amp, dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.05);
+    const f2 = f * 2.76;
+    if (f2 < ctx.sampleRate * 0.45) {
+      const o2 = ctx.createOscillator();
+      o2.frequency.value = f2;
+      const g2 = gainEnv(t, 0.0008, amp * 0.35, dur * 0.5);
+      o2.connect(g2); g2.connect(out);
+      o2.start(t); o2.stop(t + dur + 0.05);
+    }
+  }
+
+  function boom(P, x) {
+    const t = ctx.currentTime + 0.005;
+    const I = Math.min(1, Math.max(0.1, Math.log10(1 + P / 3) / 2.6));
+    const D = 0.8 + I * 3.4;
+    const out = oneShotBus(panX(x), 0.35 + I * 0.45, D * 1.7 + 1);
+
+    grain(out, t, white, 'highpass', 900, 0.7, 0.05 + I * 0.08, 0.5 + I * 0.6);
+
+    const s = noise(brown, t, D + 0.3);
+    const lp = filt('lowpass', 1800 + 4200 * I, 0.8);
+    lp.frequency.setValueAtTime(1800 + 4200 * I, t);
+    lp.frequency.exponentialRampToValueAtTime(60 + 40 * (1 - I), t + D * 0.9);
+    const pre = ctx.createGain();
+    pre.gain.value = 1.5 + 3 * I;
+    const ws = ctx.createWaveShaper();
+    ws.curve = clipCurve;
+    ws.oversample = '2x';
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.55 + 0.45 * I, t + 0.006);
+    g.gain.setTargetAtTime(0.0001, t + 0.03, D * 0.25);
+    chain(s, lp, pre, ws, g, out);
+
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(90 + 30 * I, t);
+    o.frequency.exponentialRampToValueAtTime(26, t + 0.35 + 0.7 * I);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.linearRampToValueAtTime(0.5 + 0.6 * I, t + 0.008);
+    og.gain.setTargetAtTime(0.0001, t + 0.02, 0.12 + 0.3 * I);
+    o.connect(og); og.connect(out);
+    o.start(t); o.stop(t + 2.5);
+
+    if (I > 0.35) {
+      const r = noise(brown, t, D * 1.6);
+      const rg = ctx.createGain();
+      rg.gain.setValueAtTime(0.0001, t);
+      rg.gain.linearRampToValueAtTime(0.35 * I, t + 0.25);
+      rg.gain.setTargetAtTime(0.0001, t + 0.4, D * 0.45);
+      chain(r, filt('lowpass', 220, 0.5), rg, out);
+    }
+
+    const n = Math.floor(I * 45);
+    for (let k = 0; k < n; k++) {
+      const dt = 0.25 + Math.pow(rnd(), 1.5) * D * 0.9;
+      grain(out, t + dt, white, 'bandpass', 1200 + rnd() * 4500, 2 + rnd() * 4,
+        0.004 + rnd() * 0.018, (0.04 + rnd() * 0.12) * Math.max(0.1, 1 - dt / (D + 1)));
+    }
+  }
+
+  function glass(n, x) {
+    const t = ctx.currentTime + 0.005;
+    const I = Math.min(1, 0.25 + Math.sqrt(n) / 8);
+    const out = oneShotBus(panX(x), 0.4, 2);
+    grain(out, t, white, 'highpass', 2500, 0.8, 0.06 + 0.05 * I, 0.35 + 0.35 * I);
+    grain(out, t, white, 'bandpass', 4500, 1.5, 0.12, 0.2 * I);
+    const m = Math.floor(8 + 28 * I);
+    for (let k = 0; k < m; k++) {
+      const dt = Math.pow(rnd(), 2) * (0.25 + 0.5 * I);
+      const f = 2200 + rnd() * 7000;
+      const amp = (0.03 + rnd() * 0.1) * Math.max(0.2, 1 - dt * 0.8);
+      ring(out, t + dt, f, 0.03 + rnd() * 0.18, amp);
+      if (rnd() < 0.5) grain(out, t + dt, white, 'bandpass', f * 0.8, 6, 0.006, amp * 1.5);
+    }
+  }
+
+  function whoosh(n, x) {
+    const t = ctx.currentTime + 0.005;
+    const I = Math.min(1, 0.3 + Math.sqrt(n) / 8);
+    const out = oneShotBus(panX(x), 0.35, 2.2);
+    const s = noise(brown, t, 1.4);
+    const bp = filt('bandpass', 160, 0.8);
+    bp.frequency.setValueAtTime(160, t);
+    bp.frequency.exponentialRampToValueAtTime(600 + 900 * I, t + 0.1);
+    bp.frequency.exponentialRampToValueAtTime(200, t + 1.0);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(1.2 + 1.2 * I, t + 0.06);
+    g.gain.setTargetAtTime(0.0001, t + 0.1, 0.22);
+    chain(s, bp, g, out);
+    chain(noise(pink, t, 0.8), filt('highpass', 1500, 0.7), gainEnv(t, 0.03, 0.15 * I, 0.5), out);
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(75, t);
+    o.frequency.exponentialRampToValueAtTime(35, t + 0.3);
+    const og = gainEnv(t, 0.01, 0.35 * I, 0.3);
+    o.connect(og); og.connect(out);
+    o.start(t); o.stop(t + 0.5);
+  }
+
+  function pop(out, t, amp) {
+    grain(out, t, white, 'bandpass', 700 + rnd() * 1600, 0.9, 0.03 + rnd() * 0.05, amp);
+    grain(out, t, brown, 'lowpass', 300, 0.7, 0.08, amp * 0.8);
+  }
+  function iceCrack(x, amp) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.3, 0.6);
+    grain(out, t, white, 'bandpass', 2000 + rnd() * 2500, 3, 0.012, amp);
+    ring(out, t, 1500 + rnd() * 2500, 0.05 + rnd() * 0.06, amp * 0.3);
+    grain(out, t + 0.01 + rnd() * 0.03, white, 'highpass', 3000, 1, 0.006, amp * 0.5);
+  }
+  function crunch(x, amp) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.25, 0.8);
+    for (let k = 0; k < 6; k++) {
+      grain(out, t + rnd() * 0.09, white, 'bandpass', 300 + rnd() * 1500, 1.2, 0.01 + rnd() * 0.03, amp * (0.4 + rnd() * 0.6));
+    }
+    grain(out, t, brown, 'lowpass', 260, 0.7, 0.14, amp * 1.2);
+  }
+  function drip(x, amp) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.35, 0.5);
+    bubble(out, t, 700 + rnd() * 900, 0.06 + rnd() * 0.05, amp, 2.2);
+  }
+  function rbThud(x, amp, kind) {
+    const t = ctx.currentTime + 0.004;
+    const out = oneShotBus(panX(x), 0.2, 0.5);
+    if (kind === 2) {
+      ring(out, t, 540 + rnd() * 240, 0.14 + amp * 0.16, amp * 0.22);
+      grain(out, t, white, 'bandpass', 1800, 2, 0.02, amp * 0.25);
+    } else if (kind === 3) {
+      bubble(out, t, 140 + rnd() * 50, 0.07, amp * 0.28, 1.45);
+    } else if (kind === 1) {
+      grain(out, t, brown, 'bandpass', 360 + rnd() * 140, 2.2, 0.045, amp * 0.45);
+      grain(out, t, white, 'bandpass', 1100, 3, 0.015, amp * 0.16);
+    } else {
+      grain(out, t, brown, 'lowpass', 240, 0.8, 0.09, amp * 0.55);
+      grain(out, t, white, 'bandpass', 650, 1.5, 0.02, amp * 0.2);
+    }
+  }
+
+  function chirp(out, t, amp) {
+    const notes = 1 + ((rnd() * 4) | 0);
+    const base = 2600 + rnd() * 2200;
+    const upward = rnd() < 0.5;
+    for (let k = 0; k < notes; k++) {
+      const tt = t + k * (0.065 + rnd() * 0.05);
+      const f0 = base * (0.9 + rnd() * 0.25);
+      const f1 = upward ? f0 * (1.3 + rnd() * 0.4) : f0 * (0.55 + rnd() * 0.2);
+      const dur = 0.035 + rnd() * 0.035;
+      const o = ctx.createOscillator();
+      o.frequency.setValueAtTime(f0, tt);
+      o.frequency.exponentialRampToValueAtTime(f1, tt + dur);
+      const m = ctx.createOscillator();
+      m.frequency.value = 35 + rnd() * 60;
+      const mg = ctx.createGain();
+      mg.gain.value = f0 * 0.04;
+      m.connect(mg); mg.connect(o.frequency);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, tt);
+      g.gain.linearRampToValueAtTime(amp, tt + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + dur + 0.02);
+      o.connect(g); g.connect(out);
+      o.start(tt); o.stop(tt + dur + 0.04);
+      m.start(tt); m.stop(tt + dur + 0.04);
+    }
+  }
+  function flopSnd(out, t, amp) {
+    grain(out, t, brown, 'lowpass', 520, 0.8, 0.05, amp);
+    grain(out, t, white, 'bandpass', 1600 + rnd() * 1400, 1.4, 0.018, amp * 0.5);
+  }
+  // 水しぶき：「パシャッ」という広帯域の衝撃音＋泡の共鳴
+  function splashSnd(out, t, amp) {
+    grain(out, t, white, 'bandpass', 900 + rnd() * 2200, 0.8, 0.03 + rnd() * 0.05, amp);
+    grain(out, t, pink, 'lowpass', 700, 0.7, 0.06, amp * 0.7);
+    if (rnd() < 0.5) bubble(out, t + 0.01 + rnd() * 0.03, 500 + rnd() * 900, 0.02 + rnd() * 0.03, amp * 0.6, 1.8 + rnd());
+  }
+
+  /* ---- 環境音レイヤー ---- */
+  function buildLayers() {
+    L.fire = persistentBus(0.25);
+    L.fireRoar = level();
+    chain(loopSrc(brown), filt('lowpass', 380, 0.6), L.fireRoar, L.fire.in);
+    L.fireHiss = level();
+    chain(loopSrc(pink), filt('bandpass', 900, 0.7), L.fireHiss, L.fire.in);
+
+    L.siz = persistentBus(0.2);
+    L.sizGran = ctx.createGain();
+    L.sizLvl = level();
+    const peak = filt('peaking', 7000, 1);
+    peak.gain.value = 6;
+    chain(loopSrc(white), filt('highpass', 3200, 0.7), peak, L.sizGran, L.sizLvl, L.siz.in);
+
+    L.boil = persistentBus(0.2);
+    L.boilLvl = level();
+    chain(loopSrc(brown), filt('lowpass', 260, 0.7), L.boilLvl, L.boil.in);
+
+    L.water = persistentBus(0.2);
+    L.waterGran = ctx.createGain();
+    L.waterLvl = level();
+    chain(loopSrc(pink), filt('bandpass', 700, 0.5), filt('lowpass', 2500, 0.7), L.waterGran, L.waterLvl, L.water.in);
+
+    // 加圧された水の噴出音「シャーッ」
+    L.jet = persistentBus(0.15);
+    L.jetLvl = level();
+    chain(loopSrc(pink), filt('bandpass', 2600, 0.8), L.jetLvl, L.jet.in);
+
+    L.splash = persistentBus(0.25);
+
+    L.sand = persistentBus(0.12);
+    L.sandGran = ctx.createGain();
+    L.sandLvl = level();
+    chain(loopSrc(white), filt('bandpass', 3200, 0.5), filt('highpass', 900, 0.7), L.sandGran, L.sandLvl, L.sand.in);
+
+    L.wind = persistentBus(0.15);
+    L.windBP = filt('bandpass', 400, 0.7);
+    L.windLvl = level();
+    chain(loopSrc(pink), L.windBP, L.windLvl, L.wind.in);
+    L.whistleBP = filt('bandpass', 900, 14);
+    L.whistleLvl = level();
+    chain(loopSrc(pink), L.whistleBP, L.whistleLvl, L.wind.in);
+
+    L.lava = persistentBus(0.2);
+    L.lavaLvl = level();
+    chain(loopSrc(brown), filt('lowpass', 140, 0.8), L.lavaLvl, L.lava.in);
+
+    L.fuse = persistentBus(0.3);
+    L.bird = persistentBus(0.35);
+    L.flop = persistentBus(0.2);
+
+    L.hum = persistentBus(0.05);
+    L.humLvl = level();
+    L.humLvl.connect(L.hum.in);
+    const o1 = ctx.createOscillator();
+    o1.type = 'sawtooth';
+    o1.frequency.value = 50;
+    chain(o1, filt('lowpass', 240, 0.7), L.humLvl);
+    const o2 = ctx.createOscillator();
+    o2.frequency.value = 100;
+    const o2g = ctx.createGain();
+    o2g.gain.value = 0.6;
+    chain(o2, o2g, L.humLvl);
+    const o3 = ctx.createOscillator();
+    o3.type = 'sawtooth';
+    o3.frequency.value = 100;
+    const o3g = ctx.createGain();
+    o3g.gain.value = 0.15;
+    chain(o3, filt('bandpass', 1200, 6), o3g, L.humLvl);
+    o1.start(); o2.start(); o3.start();
+
+    L.motor = persistentBus(0.08);
+    L.motorLvl = level();
+    const am = ctx.createGain();
+    am.gain.value = 0.6;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 24;
+    const lfoG = ctx.createGain();
+    lfoG.gain.value = 0.4;
+    lfo.connect(lfoG); lfoG.connect(am.gain);
+    lfo.start();
+    chain(loopSrc(brown), filt('bandpass', 170, 1.5), am, L.motorLvl, L.motor.in);
+    const whine = ctx.createOscillator();
+    whine.type = 'triangle';
+    whine.frequency.value = 340;
+    const wg = ctx.createGain();
+    wg.gain.value = 0.06;
+    chain(whine, wg, am);
+    whine.start();
+  }
+
+  function gran(param, t0, dt, steps, depth) {
+    for (let k = 0; k < steps; k++) {
+      param.setValueAtTime(Math.max(0.05, 1 - depth + 2 * depth * rnd() * rnd()), t0 + k * dt / steps);
+    }
+  }
+
+  function applyMaster() {
+    if (!ctx || !master) return;
+    set(master.gain, cfg.muted ? 0 : cfg.volume * cfg.volume * 1.3, 0.03);
+  }
+
+  function kick() {
+    if (ctx.state !== 'running' && ctx.state !== 'closed') {
+      try { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* 無視 */ }
+    }
+    try {
+      const b = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const s = ctx.createBufferSource();
+      s.buffer = b;
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch (e) { /* 無視 */ }
+  }
+
+  function build() {
+    master = ctx.createGain();
+    master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5;
+    comp.attack.value = 0.002; comp.release.value = 0.3;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.attack.value = 0.001; limiter.release.value = 0.1;
+    master.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    abuf = new Float32Array(analyser.fftSize);
+    abufB = new Uint8Array(analyser.fftSize);
+    limiter.connect(analyser);
+    dry = ctx.createGain();
+    dry.connect(master);
+    const conv = ctx.createConvolver();
+    conv.buffer = makeIR(2.6, 3);
+    revIn = ctx.createGain();
+    revIn.connect(conv);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.5;
+    conv.connect(wet); wet.connect(master);
+    white = makeNoise('white', 3);
+    pink = makeNoise('pink', 4);
+    brown = makeNoise('brown', 5);
+    clipCurve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const v = i / 511.5 - 1;
+      clipCurve[i] = Math.tanh(v * 2.5) / Math.tanh(2.5);
+    }
+    buildLayers();
+    applyMaster();
+  }
+
+  function init() {
+    iosSession();
+    if (ctx) { kick(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+    ctx.onstatechange = () => { if (onState) onState(); };
+    kick();
+    try { build(); } catch (e) { console.error('Audio init failed', e); }
+  }
+
+  function resumeQuiet() {
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
+      try { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* 無視 */ }
+    }
+  }
+
+  function update(st) {
+    if (!isOn() || !master) return;
+    const now = ctx.currentTime;
+    const dt = Math.min(0.1, Math.max(0.005, st.dt));
+    const ev = st.ev;
+    const live = !st.paused;
+    const amb = cfg.ambient && live;
+    const dev = cfg.devices && live;
+    const t0 = now + 0.02;
+    const at = () => t0 + rnd() * dt;
+    const sm = (k, v) => { ema[k] = ema[k] * 0.8 + v * 0.2; return ema[k]; };
+
+    if (ev.boomP > 0) { pend.boomP += ev.boomP; pend.boomX += ev.boomX; }
+    if (pend.boomP > 0 && now - last.boom > 0.085) {
+      boom(pend.boomP, pend.boomX / pend.boomP);
+      pend.boomP = 0; pend.boomX = 0; last.boom = now;
+    }
+    if (ev.glass > 0) { pend.glassN += ev.glass; pend.glassX += ev.glassX; }
+    if (pend.glassN > 0 && now - last.glass > 0.07) {
+      glass(pend.glassN, pend.glassX / pend.glassN);
+      pend.glassN = 0; pend.glassX = 0; last.glass = now;
+    }
+    if (ev.ign > 0) { pend.ignN += ev.ign; pend.ignX += ev.ignX; }
+    if (pend.ignN >= 1 && now - last.ign > 0.15) {
+      whoosh(pend.ignN, pend.ignX / pend.ignN);
+      pend.ignN = 0; pend.ignX = 0; last.ign = now;
+    }
+    if (ev.gp > 0) {
+      set(L.fuse.pan, panX(ev.gpX / ev.gp), 0.05);
+      const n = Math.min(5, Math.ceil(ev.gp * 0.6));
+      for (let k = 0; k < n; k++) pop(L.fuse.in, at(), 0.1 + rnd() * 0.3);
+    }
+    if (ev.freeze > 0 && now - last.crack > 0.05 && rnd() < Math.min(1, ev.freeze * 0.25)) {
+      iceCrack(ev.freezeX / ev.freeze, 0.15 + rnd() * 0.25);
+      last.crack = now;
+    }
+    if (ev.crush > 0 && now - last.crunch > 0.06) {
+      crunch(ev.crushX / ev.crush, Math.min(0.6, 0.15 + Math.sqrt(ev.crush) * 0.08));
+      last.crunch = now;
+    }
+    if (ev.solid > 0 && now - last.crunch > 0.1 && rnd() < Math.min(0.5, ev.solid * 0.05)) {
+      crunch(ev.solidX / ev.solid, 0.07);
+      last.crunch = now;
+    }
+    if (ev.melt > 0 && now - last.drip > 0.08 && rnd() < Math.min(1, ev.melt * 0.35)) {
+      drip(ev.meltX / ev.melt, 0.05 + rnd() * 0.08);
+      last.drip = now;
+    }
+    if (amb && ev.rbHit > 0 && now - last.rb > 0.045) {
+      rbThud(ev.rbHitX, Math.min(0.65, 0.1 + ev.rbHit * 0.55), ev.rbSfx);
+      last.rb = now;
+    }
+
+    // 炎
+    const f = st.fire;
+    set(L.fireRoar.gain, amb ? Math.min(0.6, Math.sqrt(f) / 30) * (0.7 + rnd() * 0.6) : 0, 0.05);
+    set(L.fireHiss.gain, amb ? Math.min(0.12, Math.sqrt(f) / 160) : 0, 0.1);
+    if (f > 0) set(L.fire.pan, panX(st.fireX), 0.3);
+    if (amb && f > 0) {
+      const n = cnt(Math.min(110, Math.sqrt(f) * 4.5) * dt);
+      for (let k = 0; k < n; k++) {
+        const t = at();
+        if (rnd() < 0.06) {
+          grain(L.fire.in, t, white, 'bandpass', 500 + rnd() * 900, 1, 0.02 + rnd() * 0.03, 0.35 + rnd() * 0.3);
+        } else {
+          grain(L.fire.in, t, white, 'bandpass', 1500 + rnd() * 4500, 1.5 + rnd() * 3, 0.0015 + rnd() * 0.005, 0.08 + rnd() * 0.3);
+        }
+      }
+    }
+
+    // ジュージュー音
+    const sizN = ev.sizzle + ev.acid * 0.6 + ev.gp * 2;
+    const sz = sm('siz', sizN / dt);
+    set(L.sizLvl.gain, amb ? Math.min(0.4, Math.sqrt(sz) / 45) : 0, 0.08);
+    if (sizN > 0) set(L.siz.pan, panX((ev.sizX + ev.acidX * 0.6 + ev.gpX * 2) / sizN), 0.2);
+    if (amb && sz > 0.5) gran(L.sizGran.gain, t0, dt, 4, 0.9);
+
+    // 酸
+    const ar = sm('acid', ev.acid / dt);
+    if (amb && ar > 0.5) {
+      const n = cnt(Math.min(70, Math.sqrt(ar) * 7) * dt);
+      for (let k = 0; k < n; k++) bubble(L.siz.in, at(), 2000 + rnd() * 3000, 0.006 + rnd() * 0.015, 0.03 + rnd() * 0.05, 1.5);
+    }
+
+    // 沸騰
+    const br = sm('boil', ev.boil / dt);
+    set(L.boilLvl.gain, amb ? Math.min(0.3, Math.sqrt(br) / 40) : 0, 0.15);
+    if (ev.boil > 0) set(L.boil.pan, panX(ev.boilX / ev.boil), 0.3);
+    if (amb && br > 0.3) {
+      const n = cnt(Math.min(80, Math.sqrt(br) * 6) * dt);
+      for (let k = 0; k < n; k++) {
+        const big = rnd() < 0.3;
+        bubble(L.boil.in, at(),
+          big ? 180 + rnd() * 300 : 500 + rnd() * 1000,
+          big ? 0.05 + rnd() * 0.07 : 0.015 + rnd() * 0.04,
+          big ? 0.12 + rnd() * 0.1 : 0.04 + rnd() * 0.08,
+          1.6 + rnd() * 1.2);
+      }
+    }
+
+    // 水の流れ（落下・噴出）
+    const lN = ev.liquid + ev.jet * 2, lX = ev.liquidX + ev.jetX * 2;
+    const lr = sm('liquid', lN / dt);
+    set(L.waterLvl.gain, amb ? Math.min(0.3, Math.sqrt(lr) / 90) : 0, 0.08);
+    if (lN > 0) set(L.water.pan, panX(lX / lN), 0.2);
+    if (amb && lr > 1) {
+      L.waterGran.gain.setTargetAtTime(0.4 + rnd(), t0, 0.02);
+      L.waterGran.gain.setTargetAtTime(0.4 + rnd(), t0 + dt / 2, 0.02);
+      const n = cnt(Math.min(40, Math.sqrt(lr) / 2) * dt);
+      for (let k = 0; k < n; k++) bubble(L.water.in, at(), 600 + rnd() * 1400, 0.01 + rnd() * 0.03, 0.04 + rnd() * 0.06, 1.8 + rnd());
+    }
+
+    // 噴出音
+    const jr = sm('jet', ev.jet / dt);
+    set(L.jetLvl.gain, amb ? Math.min(0.25, Math.sqrt(jr) / 60) : 0, 0.08);
+    if (ev.jet > 0) set(L.jet.pan, panX(ev.jetX / ev.jet), 0.2);
+
+    // 水しぶき
+    if (amb && ev.splash > 0) {
+      set(L.splash.pan, panX(ev.splashX / ev.splash), 0.05);
+      const n = cnt(Math.min(2.5, Math.sqrt(ev.splash) * 0.35));
+      const amp = Math.min(0.22, 0.05 + Math.sqrt(ev.splash) * 0.02);
+      for (let k = 0; k < n; k++) splashSnd(L.splash.in, at(), amp * (0.5 + rnd() * 0.7));
+    }
+
+    // 砂の流れ
+    const pr = sm('powder', ev.powder / dt);
+    set(L.sandLvl.gain, amb ? Math.min(0.35, Math.sqrt(pr) / 110) : 0, 0.06);
+    if (ev.powder > 0) set(L.sand.pan, panX(ev.powderX / ev.powder), 0.2);
+    if (amb && pr > 1) gran(L.sandGran.gain, t0, dt, 4, 1.0);
+
+    // 風
+    const w = st.wind;
+    set(L.windLvl.gain, amb ? Math.min(0.55, w.sum / 450) : 0, 0.15);
+    set(L.windBP.frequency, 220 + Math.min(1400, w.avg * 130), 0.2);
+    set(L.whistleLvl.gain, amb ? Math.min(0.9, w.sum / 700) * (0.6 + 0.4 * rnd()) : 0, 0.25);
+    set(L.whistleBP.frequency, (500 + Math.min(2500, w.avg * 220)) * (0.9 + rnd() * 0.2), 0.3);
+    if (w.sum > 0) set(L.wind.pan, panX(w.x), 0.4);
+
+    // 溶岩
+    const lv = st.lava;
+    set(L.lavaLvl.gain, amb ? Math.min(0.35, Math.sqrt(lv) / 50) : 0, 0.3);
+    if (lv > 0) set(L.lava.pan, panX(st.lavaX), 0.5);
+    if (amb && lv > 0) {
+      const n = cnt(Math.min(6, Math.sqrt(lv) / 4) * dt);
+      for (let k = 0; k < n; k++) {
+        const t = at();
+        bubble(L.lava.in, t, 55 + rnd() * 90, 0.12 + rnd() * 0.25, 0.25 + rnd() * 0.2, 2.2 + rnd());
+        grain(L.lava.in, t + 0.1, brown, 'lowpass', 400, 0.7, 0.08, 0.15);
+      }
+    }
+
+    // 鳥のさえずり
+    if (amb && st.bird > 0) {
+      set(L.bird.pan, panX(st.birdX), 0.5);
+      const n = cnt(Math.min(4, Math.sqrt(st.bird) * 0.45) * dt);
+      for (let k = 0; k < n; k++) chirp(L.bird.in, at(), 0.04 + rnd() * 0.07);
+    }
+    // 魚が跳ねる
+    if (amb && ev.flop > 0) {
+      set(L.flop.pan, panX(ev.flopX / ev.flop), 0.05);
+      const n = Math.min(3, Math.ceil(ev.flop));
+      for (let k = 0; k < n; k++) flopSnd(L.flop.in, at(), 0.12 + rnd() * 0.15);
+    }
+
+    // 装置
+    set(L.humLvl.gain, dev && st.heat > 0 ? 0.03 + Math.min(0.05, Math.sqrt(st.heat) / 500) : 0, 0.3);
+    if (st.heat > 0) set(L.hum.pan, panX(st.heatX), 0.5);
+    set(L.motorLvl.gain, dev && st.pump > 0 ? 0.1 + Math.min(0.12, Math.sqrt(st.pump) / 120) : 0, 0.3);
+    if (st.pump > 0) set(L.motor.pan, panX(st.pumpX), 0.5);
+  }
+
+  function ui(kind) {
+    if (!isOn() || !cfg.ui || !dry) return;
+    const t = ctx.currentTime + 0.005;
+    if (kind === 'tick') {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(2400, t);
+      o.frequency.exponentialRampToValueAtTime(1400, t + 0.02);
+      const g = gainEnv(t, 0.001, 0.05, 0.025);
+      o.connect(g); g.connect(dry);
+      o.start(t); o.stop(t + 0.05);
+    } else if (kind === 'on' || kind === 'off') {
+      const fs = kind === 'on' ? [660, 990] : [880, 520];
+      fs.forEach((f, k) => {
+        const o = ctx.createOscillator();
+        o.frequency.value = f;
+        const g = gainEnv(t + k * 0.06, 0.003, 0.05, 0.06);
+        o.connect(g); g.connect(dry);
+        o.start(t + k * 0.06); o.stop(t + k * 0.06 + 0.1);
+      });
+    } else if (kind === 'sweep') {
+      const s = noise(white, t, 0.4);
+      const bp = filt('bandpass', 4000, 1.2);
+      bp.frequency.setValueAtTime(4000, t);
+      bp.frequency.exponentialRampToValueAtTime(400, t + 0.35);
+      chain(s, bp, gainEnv(t, 0.04, 0.08, 0.32), dry);
+    }
+  }
+
+  function test() {
+    if (!isOn() || !dry) return false;
+    glass(8, W / 2);
+    chirp(L.bird.in, ctx.currentTime + 0.5, 0.1);
+    splashSnd(L.splash.in, ctx.currentTime + 0.9, 0.2);
+    return true;
+  }
+
+  function levelRMS() {
+    if (!analyser) return 0;
+    let s = 0;
+    if (analyser.getFloatTimeDomainData) {
+      analyser.getFloatTimeDomainData(abuf);
+      for (let i = 0; i < abuf.length; i++) s += abuf[i] * abuf[i];
+      return Math.sqrt(s / abuf.length);
+    }
+    analyser.getByteTimeDomainData(abufB);
+    for (let i = 0; i < abufB.length; i++) { const v = (abufB[i] - 128) / 128; s += v * v; }
+    return Math.sqrt(s / abufB.length);
+  }
+
+  return {
+    cfg, init, update, ui, isOn, test, resumeQuiet,
+    level: levelRMS,
+    state: () => ctx ? ctx.state : 'none',
+    setOnState: fn => { onState = fn; },
+    setVolume: v => { cfg.volume = v; applyMaster(); },
+    toggleMute: () => { cfg.muted = !cfg.muted; applyMaster(); return cfg.muted; },
+    setAmbient: b => { cfg.ambient = b; },
+    setDevices: b => { cfg.devices = b; },
+    setUi: b => { cfg.ui = b; }
+  };
+})();
+
+/* ===================== 描画 ===================== */
+const canvas = $('view');
+const ctx = canvas.getContext('2d');
+const off = document.createElement('canvas');
+off.width = W; off.height = H;
+const octx = off.getContext('2d');
+const img = octx.createImageData(W, H);
+const buf32 = new Uint32Array(img.data.buffer);
+const pack = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+
+const CR = new Uint8Array(NT * 256), CG = new Uint8Array(NT * 256), CB = new Uint8Array(NT * 256);
+for (const e of EL) {
+  for (let s = 0; s < 256; s++) {
+    const v = (s - 128) / 128 * e.vari, li = (e.id << 8) | s;
+    CR[li] = Math.max(0, Math.min(255, e.color[0] + v));
+    CG[li] = Math.max(0, Math.min(255, e.color[1] + v));
+    CB[li] = Math.max(0, Math.min(255, e.color[2] + v));
+  }
+}
+
+const TMIN = -273, TMAX = 3000, TLEN = TMAX - TMIN + 1;
+const TLUT = new Uint32Array(TLEN), TLUTD = new Uint32Array(TLEN);
+const TSTOPS = [
+  [-273, 200, 0, 255], [-150, 90, 0, 255], [-40, 0, 80, 255], [0, 0, 200, 230],
+  [22, 15, 15, 20], [60, 0, 170, 40], [100, 170, 220, 0], [300, 255, 150, 0],
+  [800, 255, 30, 0], [2000, 255, 255, 255]
+];
+for (let k = 0; k < TLEN; k++) {
+  const T = k + TMIN;
+  let r, g, b;
+  const lastStop = TSTOPS[TSTOPS.length - 1];
+  if (T >= lastStop[0]) { r = lastStop[1]; g = lastStop[2]; b = lastStop[3]; }
+  else {
+    for (let s = 0; s < TSTOPS.length - 1; s++) {
+      const a = TSTOPS[s], c = TSTOPS[s + 1];
+      if (T >= a[0] && T < c[0]) {
+        const f = (T - a[0]) / (c[0] - a[0]);
+        r = a[1] + (c[1] - a[1]) * f; g = a[2] + (c[2] - a[2]) * f; b = a[3] + (c[3] - a[3]) * f;
+        break;
+      }
+    }
+  }
+  TLUT[k] = pack(r | 0, g | 0, b | 0);
+  TLUTD[k] = pack((r * 0.55) | 0, (g * 0.55) | 0, (b * 0.55) | 0);
+}
+
+let cursorColor = 'rgba(255,255,255,0.7)';
+
+function render() {
+  const mode = S.mode;
+  for (let y = 0; y < H; y++) {
+    const row = y * W, arow = (y >> 2) * AW;
+    for (let x = 0; x < W; x++) {
+      const i = row + x, t = type[i];
+      if (mode === 1) {
+        let k = (temp[i] - TMIN) | 0;
+        if (k < 0) k = 0; else if (k >= TLEN) k = TLEN - 1;
+        buf32[i] = t === EMPTY ? TLUTD[k] : TLUT[k];
+        continue;
+      }
+      let r, g, b;
+      if (t === EMPTY) { r = 12; g = 12; b = 18; }
+      else if (t === FIRE) {
+        const f = Math.min(1, life[i] / 50);
+        r = 255; g = 60 + 170 * f * (0.6 + 0.4 * shade[i] / 255); b = 40 * f;
+      } else {
+        const li = (t << 8) | shade[i];
+        r = CR[li]; g = CG[li]; b = CB[li];
+        const T = temp[i];
+        if (t === LAVA) {
+          let h = (T - 900) / 700;
+          h = h < 0 ? 0 : h > 1 ? 1 : h;
+          const n = (shade[i] - 128) * 0.25;
+          r = 170 + 85 * h; g = 25 + 140 * h + n; b = 10 + 30 * h * h;
+        } else if (t === SMOKE) {
+          const f = Math.min(1, life[i] / 60);
+          r = 12 + (r - 12) * f; g = 12 + (g - 12) * f; b = 18 + (b - 18) * f;
+        } else if (t === FISH && shade[i] > 200) {
+          r = 200; g = 210; b = 225;
+        } else if ((t === WATER || t === SALTWATER) && (lvx[i] !== 0 || lvy[i] !== 0)) {
+          // 勢いのある水は空気を含んで白く泡立つ
+          const f = Math.min(0.45, Math.hypot(lvx[i], lvy[i]) * 0.07);
+          r += (235 - r) * f; g += (245 - g) * f; b += (255 - b) * f;
+        } else if (T > 450 && KIND[t] !== K_GAS) {
+          const gl = Math.min(1, (T - 450) / 1300);
+          r = r + (255 - r) * gl; g = g + (95 - g) * gl; b = b * (1 - gl);
+        }
+      }
+      if (mode === 2) {
+        let p = pv[arow + (x >> 2)];
+        if (hpOk[i] && KIND[t] === K_LIQUID) p = hp[i];
+        r *= 0.5; g *= 0.5; b *= 0.5;
+        if (p > 0) { r += p * 14; g += p * 3; } else { b += -p * 14; g += -p * 5; }
+      } else if (mode === 3) {
+        const a = arow + (x >> 2);
+        const m = Math.abs(vx[a]) + Math.abs(vy[a]);
+        r *= 0.5; g = g * 0.5 + m * 25; b *= 0.5;
+      }
+      const R = r > 255 ? 255 : r < 0 ? 0 : r | 0;
+      const G = g > 255 ? 255 : g < 0 ? 0 : g | 0;
+      const B = b > 255 ? 255 : b < 0 ? 0 : b | 0;
+      buf32[i] = 0xff000000 | (B << 16) | (G << 8) | R;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, 0, 0, W * SCALE, H * SCALE);
+
+  if (mode === 3) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let ay = 0; ay < AH; ay++) {
+      for (let ax = 0; ax < AW; ax++) {
+        const a = ay * AW + ax, u = vx[a], v = vy[a];
+        if (Math.abs(u) + Math.abs(v) < 0.05) continue;
+        const cx = (ax * CS + CS / 2) * SCALE, cy = (ay * CS + CS / 2) * SCALE;
+        const len = Math.hypot(u, v), k = Math.min(14, len * 4) / len;
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + u * k, cy + v * k);
+      }
+    }
+    ctx.stroke();
+  }
+
+  if (S.rigid && b2World) b2Render(mode);
+
+  if (mouse.inside) {
+    const cx = (Math.floor(mouse.x) + 0.5) * SCALE, cy = (Math.floor(mouse.y) + 0.5) * SCALE;
+    ctx.save();
+    if (selected.kind === 'rigid' && !rbDrag.active && !grabActive) {
+      const def = RIGID_MAP[selected.id];
+      const rPx = b2RadiusForBrush(S.brush) * SCALE;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = cursorColor;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      if (def.shape === 'circle' || def.shape === 'pendulum') {
+        ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+      } else if (def.shape === 'domino') {
+        ctx.rect(cx - rPx * 0.34, cy - rPx * 1.45, rPx * 0.68, rPx * 2.9);
+      } else if (def.shape === 'spinner') {
+        const l = rPx * 1.9, t = Math.max(2, rPx * 0.24);
+        ctx.rect(cx - l, cy - t, l * 2, t * 2);
+        ctx.rect(cx - t, cy - l, t * 2, l * 2);
+      } else {
+        const s = rPx * 0.92;
+        ctx.rect(cx - s, cy - s, s * 2, s * 2);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = cursorColor;
+      ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+    } else if ((selected.kind === 'tool' && selected.id === 'grab') || grabActive) {
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(120, 210, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.moveTo(cx - 12, cy); ctx.lineTo(cx - 5, cy);
+      ctx.moveTo(cx + 5, cy); ctx.lineTo(cx + 12, cy);
+      ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy - 5);
+      ctx.moveTo(cx, cy + 5); ctx.lineTo(cx, cy + 12);
+      ctx.stroke();
+    } else {
+      const rad = (S.brush + 0.5) * SCALE;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+      ctx.beginPath();
+      if (S.shape === 1) ctx.rect(cx - rad, cy - rad, rad * 2, rad * 2); else ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = cursorColor;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = cursorColor;
+      ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+    }
+    ctx.restore();
+  }
+}
+
+function b2TempCss(T) {
+  let k = (T - TMIN) | 0;
+  if (k < 0) k = 0; else if (k >= TLEN) k = TLEN - 1;
+  const c = TLUT[k];
+  return `rgb(${c & 255},${(c >> 8) & 255},${(c >> 16) & 255})`;
+}
+
+function b2TraceShape(sh, m2px) {
+  ctx.beginPath();
+  if (sh.m_type === 'circle') {
+    ctx.arc(sh.m_p.x * m2px, sh.m_p.y * m2px, sh.m_radius * m2px, 0, Math.PI * 2);
+  } else {
+    const v = sh.m_vertices;
+    ctx.moveTo(v[0].x * m2px, v[0].y * m2px);
+    for (let k = 1; k < sh.m_count; k++) ctx.lineTo(v[k].x * m2px, v[k].y * m2px);
+    ctx.closePath();
+  }
+}
+
+function b2Render(mode) {
+  const m2px = PPM * SCALE;
+  ctx.save();
+
+  // ジョイント（鎖・軸）の描画
+  for (let k = 0; k < b2JointVisuals.length; k++) {
+    const jv = b2JointVisuals[k];
+    if (jv.type === 'chain') {
+      const pts = [jv.pin.getPosition(), ...jv.links.map(l => l.getPosition()), jv.bob.getPosition()];
+      ctx.strokeStyle = mode === 1 ? '#8aa' : '#9aa6ba';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x * m2px, pts[0].y * m2px);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x * m2px, pts[i].y * m2px);
+      ctx.stroke();
+      ctx.fillStyle = '#dde6f5';
+      for (let i = 0; i < pts.length - 1; i++) {
+        ctx.beginPath();
+        ctx.arc(pts[i].x * m2px, pts[i].y * m2px, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 剛体の描画
+  for (let k = 0; k < b2Bodies.length; k++) {
+    const b = b2Bodies[k], ud = b.getUserData();
+    if (!ud) continue;
+    const def = ud.def, p = b.getPosition(), ang = b.getAngle();
+    ctx.save();
+    ctx.translate(p.x * m2px, p.y * m2px);
+    ctx.rotate(ang);
+
+    for (let f = b.getFixtureList(); f; f = f.getNext()) {
+      const sh = f.getShape();
+      b2TraceShape(sh, m2px);
+
+      if (mode === 1) {
+        ctx.fillStyle = b2TempCss(ud.temp);
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.stroke();
+        continue;
+      }
+
+      const [cr, cg, cb] = def.color;
+      if (def.id === 'box_glass') {
+        ctx.fillStyle = `rgba(${cr},${cg},${cb},0.32)`;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(210,245,255,0.85)';
+        ctx.stroke();
+        const r = (ud.sizeCells * 0.55) * SCALE;
+        ctx.beginPath();
+        ctx.moveTo(-r, -r * 0.2); ctx.lineTo(-r * 0.2, -r);
+        ctx.moveTo(-r * 0.3, r * 0.7); ctx.lineTo(r * 0.7, -r * 0.3);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      } else if (def.id === 'box_ice') {
+        ctx.fillStyle = `rgba(${cr},${cg},${cb},0.84)`;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#dff3ff';
+        ctx.stroke();
+      } else if (def.id === 'ball_metal' || def.id === 'pendulum_metal') {
+        const rad = sh.m_radius * m2px;
+        const grad = ctx.createRadialGradient(-rad * 0.3, -rad * 0.3, rad * 0.1, 0, 0, rad);
+        grad.addColorStop(0, '#e8effa');
+        grad.addColorStop(0.55, `rgb(${cr},${cg},${cb})`);
+        grad.addColorStop(1, '#586274');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#3c4352';
+        ctx.stroke();
+      } else if (def.id === 'ball_rubber') {
+        const rad = sh.m_radius * m2px;
+        const grad = ctx.createRadialGradient(-rad * 0.3, -rad * 0.3, rad * 0.1, 0, 0, rad);
+        grad.addColorStop(0, '#ffadb5');
+        grad.addColorStop(0.5, `rgb(${cr},${cg},${cb})`);
+        grad.addColorStop(1, '#8c1b28');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#5c121b';
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.stroke();
+
+        if (def.id === 'box_wood' || def.id === 'domino_wood') {
+          const r = ud.sizeCells * SCALE;
+          ctx.strokeStyle = 'rgba(72,42,16,0.45)';
+          ctx.lineWidth = 1;
+          if (def.id === 'box_wood') {
+            const s = r * 0.85;
+            ctx.beginPath();
+            ctx.moveTo(-s, -s * 0.33); ctx.lineTo(s, -s * 0.33);
+            ctx.moveTo(-s, s * 0.33); ctx.lineTo(s, s * 0.33);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.3, 0); ctx.lineTo(r * 0.3, 0);
+            ctx.stroke();
+          }
+        } else if (def.id === 'box_tnt') {
+          const s = ud.sizeCells * 0.92 * SCALE;
+          ctx.fillStyle = '#f4f0e8';
+          ctx.fillRect(-s, -s * 0.36, s * 2, s * 0.72);
+          if (s >= 10) {
+            ctx.fillStyle = '#201818';
+            ctx.font = `bold ${Math.max(8, Math.round(s * 0.55))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('TNT', 0, 0.5);
+          }
+        }
+      }
+
+      // 高温時の赤熱・燃焼表現
+      if (ud.temp > 450) {
+        const gl = Math.min(0.8, (ud.temp - 450) / 1300);
+        b2TraceShape(sh, m2px);
+        ctx.fillStyle = `rgba(255,90,10,${gl.toFixed(2)})`;
+        ctx.fill();
+      }
+      if (ud.burning) {
+        b2TraceShape(sh, m2px);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = rnd() < 0.5 ? '#ffae22' : '#ff4800';
+        ctx.stroke();
+      }
+    }
+
+    if (def.shape === 'spinner') {
+      ctx.fillStyle = '#d8dee9';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 掴みジョイント線
+  if (b2MouseJoint) {
+    const aA = b2MouseJoint.getAnchorA(), aB = b2MouseJoint.getAnchorB();
+    ctx.strokeStyle = '#6ec8ff';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(aA.x * m2px, aA.y * m2px);
+    ctx.lineTo(aB.x * m2px, aB.y * m2px);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#6ec8ff';
+    ctx.beginPath();
+    ctx.arc(aB.x * m2px, aB.y * m2px, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 剛体投げ入れプレビュー
+  if (rbDrag.active) {
+    const def = RIGID_MAP[selected.id];
+    const x0 = rbDrag.x0 * SCALE, y0 = rbDrag.y0 * SCALE;
+    const x1 = mouse.x * SCALE, y1 = mouse.y * SCALE;
+    const rPx = b2RadiusForBrush(S.brush) * SCALE;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    if (def.shape === 'circle' || def.shape === 'pendulum') ctx.arc(x0, y0, rPx, 0, Math.PI * 2);
+    else if (def.shape === 'domino') ctx.rect(x0 - rPx * 0.34, y0 - rPx * 1.45, rPx * 0.68, rPx * 2.9);
+    else if (def.shape === 'spinner') {
+      const l = rPx * 1.9, t = Math.max(2, rPx * 0.24);
+      ctx.rect(x0 - l, y0 - t, l * 2, t * 2);
+      ctx.rect(x0 - t, y0 - l, t * 2, l * 2);
+    } else ctx.rect(x0 - rPx * 0.92, y0 - rPx * 0.92, rPx * 1.84, rPx * 1.84);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (Math.hypot(mouse.x - rbDrag.x0, mouse.y - rbDrag.y0) >= 3) {
+      ctx.strokeStyle = '#ffd24c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.fillStyle = '#ffd24c';
+      ctx.beginPath();
+      ctx.arc(x1, y1, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/* ===================== 入力 ===================== */
+const mouse = { x: 0, y: 0, inside: false, down: false, button: 0 };
+const lastM = { x: 0, y: 0 };
+const rbDrag = { active: false, x0: 0, y0: 0 };
+let grabActive = false;
+
+function updateMouse(e) {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - rect.left) / rect.width * W;
+  mouse.y = (e.clientY - rect.top) / rect.height * H;
+  mouse.inside = mouse.x >= 0 && mouse.y >= 0 && mouse.x < W && mouse.y < H;
+  if (grabActive) b2MoveGrab(mouse.x, mouse.y);
+}
+
+function eyedrop() {
+  const x = Math.floor(mouse.x), y = Math.floor(mouse.y);
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  const hit = b2PickBody(mouse.x / PPM, mouse.y / PPM, false);
+  if (hit && hit.getUserData() && hit.getUserData().def) {
+    const def = hit.getUserData().def;
+    selectItem({ kind: 'rigid', id: def.id });
+    SFX.ui('tick');
+    toast('スポイト: ' + def.name + ' を選択しました');
+    return;
+  }
+  const t = type[y * W + x];
+  if (t !== EMPTY) {
+    selectItem({ kind: 'el', id: t });
+    SFX.ui('tick');
+    toast('スポイト: ' + EL[t].name + ' を選択しました');
+  }
+}
+
+canvas.addEventListener('pointerdown', e => {
+  updateMouse(e);
+  e.preventDefault();
+  if (e.button === 1 || e.altKey) { eyedrop(); return; }
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
+  mouse.down = true;
+  mouse.button = e.button;
+  lastM.x = mouse.x; lastM.y = mouse.y;
+
+  if (e.button === 0 && (e.shiftKey || (selected.kind === 'tool' && selected.id === 'grab'))) {
+    if (b2StartGrab(mouse.x, mouse.y)) {
+      grabActive = true;
+      return;
+    }
+  }
+  if (e.button === 0 && selected.kind === 'rigid') {
+    rbDrag.active = true;
+    rbDrag.x0 = mouse.x;
+    rbDrag.y0 = mouse.y;
+  }
+});
+canvas.addEventListener('pointermove', updateMouse);
+function endPointer(e) {
+  if (grabActive) { b2EndGrab(); grabActive = false; }
+  if (rbDrag.active) {
+    rbDrag.active = false;
+    const dx = mouse.x - rbDrag.x0, dy = mouse.y - rbDrag.y0;
+    const dist = Math.hypot(dx, dy);
+    const vx = dist >= 3 ? dx * 0.45 : 0;
+    const vy = dist >= 3 ? dy * 0.45 : 0;
+    b2Spawn(selected.id, rbDrag.x0, rbDrag.y0, S.brush, vx, vy);
+    SFX.ui('tick');
+  }
+  mouse.down = false;
+  if (e && e.pointerType === 'touch') mouse.inside = false;
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', () => { mouse.inside = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  setBrush(S.brush + (e.deltaY < 0 ? 1 : -1));
+}, { passive: false });
+
+function forBrush(cx, cy, r, fn) {
+  const ix = Math.floor(cx), iy = Math.floor(cy), rr2 = r * r + r * 0.5, sq = S.shape === 1;
+  for (let dy = -r; dy <= r; dy++) {
+    const y = iy + dy;
+    if (y < 0 || y >= H) continue;
+    for (let dx = -r; dx <= r; dx++) {
+      if (!sq && dx * dx + dy * dy > rr2) continue;
+      const x = ix + dx;
+      if (x < 0 || x >= W) continue;
+      fn(y * W + x);
+    }
+  }
+}
+
+function paintAt(cx, cy, r, id) {
+  forBrush(cx, cy, r, i => {
+    const t = type[i];
+    if (id < 0) {
+      if (t !== EMPTY) { type[i] = EMPTY; life[i] = 0; lvx[i] = 0; lvy[i] = 0; temp[i] = S.ambient; }
+      return;
+    }
+    if (t === id) return;
+    const intoWater = id === FISH && isWet(t);
+    if (t !== EMPTY && !S.replace && !intoWater) return;
+    if (KIND[id] === K_SOLID || rnd() < PLACEP[id]) {
+      place(i, id);
+      // 置いた液体は「落下中」として扱い、着地してから水圧の計算に加わる
+      if (KIND[id] === K_LIQUID) { lvx[i] = gNX * 0.3; lvy[i] = gNY * 0.3; }
+    }
+  });
+}
+
+function applyTool(id, cx, cy, r, ddx, ddy) {
+  if (id === 'grab') return;
+  if (id === 'heat' || id === 'cool' || id === 'ignite') {
+    if (b2World) {
+      const wx = cx / PPM, wy = cy / PPM, rm = Math.max(0.3, r / PPM);
+      const hitSet = new Set();
+      b2World.queryAABB(planck.AABB(planck.Vec2(wx - rm, wy - rm), planck.Vec2(wx + rm, wy + rm)), f => {
+        const b = f.getBody();
+        if (b.getType() === 'dynamic' && b.getUserData() && !b.getUserData().isLink) hitSet.add(b);
+        return true;
+      });
+      for (const b of hitSet) {
+        const ud = b.getUserData();
+        if (id === 'heat') ud.temp = Math.min(3000, ud.temp + 20);
+        else if (id === 'cool') ud.temp = Math.max(-273, ud.temp - 20);
+        else {
+          ud.temp = Math.min(3000, ud.temp + 35);
+          if (ud.def.id === 'box_tnt') ud.detonate = true;
+        }
+      }
+    }
+  }
+  if (id === 'heat' || id === 'cool') {
+    const dT = id === 'heat' ? 15 : -15;
+    forBrush(cx, cy, r, i => { temp[i] = Math.max(-273, Math.min(6000, temp[i] + dT)); });
+    return;
+  }
+  if (id === 'ignite') {
+    forBrush(cx, cy, r, i => {
+      const t = type[i];
+      if (t === EMPTY) { if (rnd() < 0.06) place(i, FIRE); }
+      else if (t !== WALL && t !== HEATER && t !== COOLER) temp[i] = Math.min(6000, temp[i] + 25);
+    });
+    return;
+  }
+  if (!S.air) return;
+  const acx = cx / CS, acy = cy / CS, ar = Math.max(0.8, r / CS + 0.5);
+  for (let ay = Math.floor(acy - ar); ay <= Math.ceil(acy + ar); ay++) {
+    if (ay < 0 || ay >= AH) continue;
+    for (let ax = Math.floor(acx - ar); ax <= Math.ceil(acx + ar); ax++) {
+      if (ax < 0 || ax >= AW) continue;
+      const ex = ax + 0.5 - acx, ey = ay + 0.5 - acy;
+      if (ex * ex + ey * ey > ar * ar) continue;
+      const a = ay * AW + ax;
+      if (id === 'press') addP(a, 1.2);
+      else if (id === 'vac') addP(a, -1.2);
+      else if (id === 'wind') { vx[a] = clampV(vx[a] + ddx * 0.5); vy[a] = clampV(vy[a] + ddy * 0.5); }
+    }
+  }
+}
+
+function applyInput() {
+  const mx = mouse.x, my = mouse.y;
+  if (mouse.down && !grabActive && !rbDrag.active) {
+    const r = S.brush;
+    const isErase = mouse.button === 2 || (selected.kind === 'tool' && selected.id === 'erase');
+    if (isErase) {
+      b2EraseAt(mx, my, Math.max(2, r));
+      const dx = mx - lastM.x, dy = my - lastM.y;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / Math.max(1, r * 0.5)));
+      for (let s = 1; s <= n; s++) paintAt(lastM.x + dx * s / n, lastM.y + dy * s / n, r, -1);
+    } else if (selected.kind === 'el') {
+      const dx = mx - lastM.x, dy = my - lastM.y;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / Math.max(1, r * 0.5)));
+      for (let s = 1; s <= n; s++) paintAt(lastM.x + dx * s / n, lastM.y + dy * s / n, r, selected.id);
+    } else if (selected.kind === 'tool') {
+      applyTool(selected.id, mx, my, r, mx - lastM.x, my - lastM.y);
+    }
+  }
+  lastM.x = mx; lastM.y = my;
+}
+
+/* ===================== UI ===================== */
+const CATS = ['粉体', '液体', '気体', '固体', '装置', '爆発物', '生き物', '剛体'];
+const TOOL_CAT = 'ツール';
+const GROUPS = [...CATS, TOOL_CAT];
+const tileMap = new Map();
+const groupEls = {};
+let activeTab = 'すべて';
+
+function rgb(c, a) { return a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+
+function swatchCss(e) {
+  const c = rgb(e.color);
+  if (e.id === EMPTY) return 'background:#0c0c12';
+  if (e.icon) return `background:radial-gradient(circle at 50% 50%,${rgb(e.color, .55)},#11151f 78%)`;
+  if (e.id === FIRE) return 'background:linear-gradient(0deg,#ff3a00,#ff9a00 55%,#ffe27a)';
+  if (e.id === LAVA) return 'background:radial-gradient(circle at 35% 40%,#ffd05a,#ff6a00 45%,#a51e00)';
+  if (e.id === HEATER) return 'background:repeating-linear-gradient(90deg,#e65028 0 4px,#ff8a3d 4px 8px)';
+  if (e.id === COOLER) return 'background:repeating-linear-gradient(90deg,#3282f0 0 4px,#6ab0ff 4px 8px)';
+  if (e.id === SPOUT) return 'background:radial-gradient(circle,#c8ffff 0 20%,#2ab4c8 24% 58%,#155f6c 62%)';
+  if (e.id === DRAIN) return 'background:repeating-linear-gradient(90deg,#3a3e52 0 3px,#0b0c12 3px 6px)';
+  if (e.id === C4) return `background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.15)),${c};box-shadow:inset 0 -4px 0 rgba(200,40,30,.75)`;
+  if (e.kind === K_POWDER) return `background-color:${c};background-image:radial-gradient(rgba(255,255,255,.25) 1px,transparent 1.4px),radial-gradient(rgba(0,0,0,.28) 1px,transparent 1.4px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px`;
+  if (e.kind === K_LIQUID) return `background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 45%),${c}`;
+  if (e.kind === K_GAS) return `background:radial-gradient(circle at 30% 40%,${c},${rgb(e.color, .3)} 75%)`;
+  return `background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(0,0,0,.18)),${c}`;
+}
+
+function condLabel(c) {
+  if (c < 0.02) return '極低';
+  if (c < 0.06) return '低';
+  if (c < 0.15) return '中';
+  return '高';
+}
+
+function buildPalette() {
+  const pal = $('palette');
+  for (const cat of GROUPS) {
+    const g = document.createElement('div');
+    g.className = 'pgroup';
+    const title = document.createElement('div');
+    title.className = 'pgroup-title';
+    title.textContent = cat;
+    const grid = document.createElement('div');
+    grid.className = 'pgrid';
+    const items = cat === TOOL_CAT
+      ? TOOLS.map(t => ({ kind: 'tool', id: t.id, name: t.name, ref: t }))
+      : cat === '剛体'
+        ? RIGID_DEFS.map(r => ({ kind: 'rigid', id: r.id, name: r.name, ref: r }))
+        : EL.filter(e => e.cat === cat).map(e => ({ kind: 'el', id: e.id, name: e.name, ref: e }));
+    for (const it of items) {
+      const b = document.createElement('button');
+      b.className = 'tile';
+      b.dataset.name = it.name.toLowerCase();
+      b.title = it.ref.desc;
+      const sw = document.createElement('span');
+      sw.className = 'tsw';
+      if (it.kind === 'el') {
+        sw.style.cssText = swatchCss(it.ref);
+        if (it.ref.icon) { sw.classList.add('ticon'); sw.textContent = it.ref.icon; }
+      } else if (it.kind === 'rigid') {
+        sw.classList.add('tsvg');
+        sw.style.background = `linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.22)),${rgb(it.ref.color)}`;
+        sw.style.color = '#fff';
+        sw.innerHTML = it.ref.svg;
+      } else if (it.ref.svg) {
+        sw.classList.add('ticon', 'tsvg');
+        sw.innerHTML = it.ref.svg;
+      } else { sw.classList.add('ticon'); sw.textContent = it.ref.icon; }
+      const nm = document.createElement('span');
+      nm.className = 'tnm';
+      nm.textContent = it.name;
+      b.append(sw, nm);
+      b.addEventListener('click', () => { selectItem({ kind: it.kind, id: it.id }); SFX.ui('tick'); });
+      tileMap.set(it.kind + ':' + it.id, b);
+      grid.appendChild(b);
+    }
+    g.append(title, grid);
+    pal.appendChild(g);
+    groupEls[cat] = g;
+  }
+}
+
+function buildTabs() {
+  const box = $('tabs');
+  ['すべて', ...GROUPS].forEach(name => {
+    const b = document.createElement('button');
+    b.className = 'tab' + (name === activeTab ? ' active' : '');
+    b.textContent = name;
+    b.addEventListener('click', () => {
+      activeTab = name;
+      box.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === b));
+      filterPalette();
+      SFX.ui('tick');
+    });
+    box.appendChild(b);
+  });
+}
+
+const searchEl = $('search');
+function filterPalette() {
+  const q = searchEl.value.trim().toLowerCase();
+  for (const cat of GROUPS) {
+    const g = groupEls[cat];
+    const tabOk = activeTab === 'すべて' || activeTab === cat;
+    let any = false;
+    g.querySelectorAll('.tile').forEach(b => {
+      const ok = !q || b.dataset.name.includes(q);
+      b.style.display = ok ? '' : 'none';
+      if (ok) any = true;
+    });
+    g.style.display = tabOk && any ? '' : 'none';
+  }
+}
+searchEl.addEventListener('input', filterPalette);
+
+function chip(text, cls) {
+  const s = document.createElement('span');
+  s.className = 'chip' + (cls ? ' ' + cls : '');
+  s.textContent = text;
+  return s;
+}
+
+function selectItem(sel) {
+  selected = sel;
+  tileMap.forEach(b => b.classList.remove('active'));
+  const tile = tileMap.get(sel.kind + ':' + sel.id);
+  if (tile) tile.classList.add('active');
+
+  const sw = $('cardSw'), tags = $('cardTags');
+  tags.innerHTML = '';
+  if (sel.kind === 'el') {
+    const e = EL[sel.id];
+    sw.style.cssText = swatchCss(e);
+    sw.innerHTML = '';
+    sw.textContent = e.icon || '';
+    $('cardName').textContent = e.name;
+    $('cardCat').textContent = e.cat + ' ・ ' + (e.kl || KIND_NAME[e.kind]);
+    $('cardDesc').textContent = e.desc;
+    tags.appendChild(chip('熱伝導 ' + condLabel(e.cond)));
+    if (e.dens > 0 && !e.kl) tags.appendChild(chip('密度 ' + e.dens));
+    if (e.cap) tags.appendChild(chip('上限 ' + e.cap + '匹'));
+    const cls = e.cat === '爆発物' ? 'warn' : e.cat === '生き物' ? 'life' : 'hl';
+    for (const t of e.tags) tags.appendChild(chip(t, cls));
+    cursorColor = e.id === WALL ? 'rgba(220,220,235,0.9)' : rgb(e.color, 0.95);
+  } else if (sel.kind === 'rigid') {
+    const r = RIGID_MAP[sel.id];
+    sw.style.cssText = `background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(0,0,0,.2)),${rgb(r.color)};color:#fff`;
+    sw.innerHTML = r.svg;
+    $('cardName').textContent = r.name;
+    $('cardCat').textContent = '剛体 (Box2D) ・ ドラッグで投げ入れ';
+    $('cardDesc').textContent = r.desc;
+    tags.appendChild(chip('熱伝導 ' + condLabel(r.cond)));
+    tags.appendChild(chip('反発 ' + r.restitution));
+    const cls = r.id === 'box_tnt' ? 'warn' : 'hl';
+    for (const t of r.tags) tags.appendChild(chip(t, cls));
+    cursorColor = rgb(r.color, 0.95);
+  } else {
+    const t = TOOLS.find(t => t.id === sel.id);
+    sw.style.cssText = 'background:#11151f;color:#e7e9f0';
+    if (t.svg) sw.innerHTML = t.svg;
+    else { sw.innerHTML = ''; sw.textContent = t.icon; }
+    $('cardName').textContent = t.name;
+    $('cardCat').textContent = 'ツール';
+    $('cardDesc').textContent = t.desc;
+    cursorColor = t.id === 'erase' ? 'rgba(255,110,100,0.95)' : 'rgba(255,255,255,0.85)';
+  }
+}
+
+function makeSeg(el, items, onPick) {
+  const btns = items.map(([label, val, title]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (title) b.title = title;
+    b.addEventListener('click', () => { onPick(val); SFX.ui('tick'); });
+    el.appendChild(b);
+    return { b, val };
+  });
+  return v => btns.forEach(o => o.b.classList.toggle('active', o.val === v));
+}
+
+const legendEl = $('legend');
+function tempGradient() {
+  return 'linear-gradient(90deg,' + TSTOPS.map((s, k) =>
+    `rgb(${s[1]},${s[2]},${s[3]}) ${(k / (TSTOPS.length - 1) * 100).toFixed(1)}%`).join(',') + ')';
+}
+const LEGENDS = [
+  '<span class="lg-title">🎨 通常表示</span><span class="lg-note">勢いのある水は白く泡立ちます。<kbd>3</kbd> で水圧表示、<kbd>G</kbd> で重力回転</span>',
+  `<span class="lg-title">🌡 温度 (℃)</span><div class="lg-bar"><div class="lg-grad" style="background:${tempGradient()}"></div><div class="lg-ticks">${TSTOPS.map(s => '<span>' + s[0] + '</span>').join('')}</div></div>`,
+  '<span class="lg-title">⦿ 圧力</span><div class="lg-bar"><div class="lg-grad" style="background:linear-gradient(90deg,rgb(0,75,210),#111 50%,rgb(210,45,0))"></div><div class="lg-ticks"><span>-15 低圧</span><span>0</span><span>+15 高圧</span></div></div><span class="lg-note">水中は水圧（深さ1マス=0.04）を表示 / ガラス5で破損</span>',
+  '<span class="lg-title">💨 風</span><span class="lg-note">白線は風の向き、緑が明るいほど風が強い場所です。水は空気を通しません。</span>'
+];
+
+let setModeUI, setSpeedUI, setShapeUI, setGravUI;
+function setMode(m) { S.mode = m; setModeUI(m); legendEl.innerHTML = LEGENDS[m]; }
+function setSpeed(v) { S.speed = v; setSpeedUI(v); }
+function setShape(v) { S.shape = v; setShapeUI(v); }
+
+/* ---- 重力・傾きセンサー ---- */
+const gArrow = $('gArrow'), gText = $('gText'), sensorBtn = $('sensorBtn');
+let sensorOn = false, sensorGot = false, lastShake = 0;
+const sensorVec = { x: 0, y: 1 };
+
+function updateGBadge() {
+  let ax, ay;
+  if (sensorOn && sensorGot) { ax = sensorVec.x; ay = sensorVec.y; }
+  else { ax = RX[gDir]; ay = RY[gDir]; }
+  const deg = Math.atan2(-ax, ay) * 180 / Math.PI;
+  gArrow.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+  gText.textContent = (sensorOn ? '📱 ' : '') + '重力: ' + GRAV_NAMES[gDir];
+}
+
+function setGravity(d) {
+  applyGravityDir(d);
+  setGravUI(sensorOn ? -1 : gDir);
+  updateGBadge();
+}
+
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  sensorGot = true;
+  const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+  const dx = Math.cos(b) * Math.sin(g), dy = Math.sin(b);
+  let ang = 0;
+  if (typeof window.orientation === 'number') ang = window.orientation;
+  else if (screen.orientation && typeof screen.orientation.angle === 'number') ang = screen.orientation.angle;
+  const a = ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const sx = dx * c + dy * s, sy = -dx * s + dy * c;
+  sensorVec.x += (sx - sensorVec.x) * 0.35;
+  sensorVec.y += (sy - sensorVec.y) * 0.35;
+  const m = Math.hypot(sensorVec.x, sensorVec.y);
+  if (m < 0.25) return;
+  const nx = sensorVec.x / m, ny = sensorVec.y / m;
+  let best = gDir, bestDot = -2, curDot = -2;
+  for (let k = 0; k < 8; k++) {
+    const d = (nx * RX[k] + ny * RY[k]) / Math.hypot(RX[k], RY[k]);
+    if (k === gDir) curDot = d;
+    if (d > bestDot) { bestDot = d; best = k; }
+  }
+  if (best !== gDir && bestDot > curDot + 0.06) setGravity(best);
+}
+
+function onMotion(e) {
+  const acc = e.acceleration;
+  if (!acc || acc.x == null) return;
+  const m = Math.hypot(acc.x, acc.y || 0, acc.z || 0);
+  const now = performance.now();
+  if (m > 15 && now - lastShake > 300) {
+    lastShake = now;
+    shake(Math.min(1.5, 0.4 + (m - 15) / 20));
+  }
+}
+
+function shake(k) {
+  // 振ると空気と水の両方がかき混ざる
+  if (S.air) {
+    for (let a = 0; a < AN; a++) {
+      if (blocked[a]) continue;
+      vx[a] = clampV(vx[a] + (rnd() - 0.5) * 10 * k + gUX * 3 * k);
+      vy[a] = clampV(vy[a] + (rnd() - 0.5) * 10 * k + gUY * 3 * k);
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    if (KIND[type[i]] === K_LIQUID && rnd() < 0.15) {
+      lvx[i] += (rnd() - 0.5) * 3 * k + gUX * 1.5 * k;
+      lvy[i] += (rnd() - 0.5) * 3 * k + gUY * 1.5 * k;
+    }
+  }
+}
+
+function startSensor() {
+  window.addEventListener('deviceorientation', onOrient);
+  window.addEventListener('devicemotion', onMotion);
+  sensorOn = true;
+  sensorGot = false;
+  sensorBtn.classList.add('on');
+  setGravUI(-1);
+  updateGBadge();
+  SFX.ui('on');
+  toast('📱 傾きセンサー ON：スマホを傾けると重力の向きが変わります（振るとかき混ざります）');
+  setTimeout(() => {
+    if (sensorOn && !sensorGot) {
+      disableSensor(true);
+      toast('センサーのデータを取得できませんでした（PCや非対応端末では使えません）');
+    }
+  }, 2500);
+}
+
+function disableSensor(silent) {
+  if (!sensorOn) return;
+  window.removeEventListener('deviceorientation', onOrient);
+  window.removeEventListener('devicemotion', onMotion);
+  sensorOn = false;
+  sensorBtn.classList.remove('on');
+  setGravUI(gDir);
+  updateGBadge();
+  if (!silent) { SFX.ui('off'); toast('📱 傾きセンサー OFF'); }
+}
+
+function enableSensor() {
+  const DOE = window.DeviceOrientationEvent;
+  if (!DOE) { toast('この端末・ブラウザは傾きセンサーに対応していません'); return; }
+  if (!window.isSecureContext) toast('⚠ センサーは HTTPS で開いたページでのみ動作します');
+  if (typeof DOE.requestPermission === 'function') {
+    DOE.requestPermission()
+      .then(r => { if (r === 'granted') startSensor(); else toast('センサーへのアクセスが許可されませんでした'); })
+      .catch(() => toast('センサーを有効にできませんでした（HTTPS で開いてください）'));
+  } else {
+    startSensor();
+  }
+}
+
+sensorBtn.addEventListener('click', () => { if (sensorOn) disableSensor(false); else enableSensor(); });
+
+setModeUI = makeSeg($('modeSeg'), [['通常', 0, '1'], ['温度', 1, '2'], ['圧力', 2, '3'], ['風', 3, '4']], setMode);
+setSpeedUI = makeSeg($('speedSeg'), [['½×', 0.5], ['1×', 1], ['2×', 2]], setSpeed);
+setShapeUI = makeSeg($('shapeSeg'), [['● 円', 0], ['■ 四角', 1]], setShape);
+setGravUI = makeSeg($('gravSeg'), [['↓', 0, '重力: 下'], ['←', 2, '重力: 左'], ['↑', 4, '重力: 上（反転）'], ['→', 6, '重力: 右']],
+  v => { disableSensor(true); setGravity(v); });
+
+function setBrush(v) {
+  S.brush = Math.max(0, Math.min(30, v));
+  $('brush').value = S.brush;
+  $('brushV').textContent = S.brush;
+}
+$('brush').addEventListener('input', e => setBrush(Number(e.target.value)));
+
+function bindSlider(id, fn, fmt) {
+  const el = $(id), out = $(id + 'V');
+  const upd = () => { const v = Number(el.value); fn(v); out.textContent = fmt(v); };
+  el.addEventListener('input', upd);
+  upd();
+}
+bindSlider('ambient', v => { S.ambient = v; }, v => v + '℃');
+bindSlider('heater', v => { S.heater = v; }, v => v + '℃');
+bindSlider('cooler', v => { S.cooler = v; }, v => v + '℃');
+bindSlider('pump', v => { S.pump = v * 0.01; }, v => String(v));
+bindSlider('volume', v => { SFX.setVolume(v / 100); }, v => v + '%');
+
+const replaceEl = $('replace');
+function setReplace(v) { S.replace = v; replaceEl.checked = v; }
+replaceEl.addEventListener('change', () => { setReplace(replaceEl.checked); SFX.ui(S.replace ? 'on' : 'off'); });
+
+$('air').addEventListener('change', e => {
+  S.air = e.target.checked;
+  if (!S.air) { pv.fill(0); vx.fill(0); vy.fill(0); }
+  SFX.ui(S.air ? 'on' : 'off');
+  toast('空気シミュレーション: ' + (S.air ? 'ON' : 'OFF'));
+});
+
+$('rigidOn').addEventListener('change', e => {
+  S.rigid = e.target.checked;
+  SFX.ui(S.rigid ? 'on' : 'off');
+  toast('Box2D 剛体演算: ' + (S.rigid ? 'ON' : 'OFF'));
+});
+
+$('clearRigidBtn').addEventListener('click', () => {
+  b2ClearBodies();
+  SFX.ui('sweep');
+  toast('剛体をすべて消去しました');
+});
+
+$('sndAmb').addEventListener('change', e => { SFX.setAmbient(e.target.checked); SFX.ui(e.target.checked ? 'on' : 'off'); });
+$('sndDev').addEventListener('change', e => { SFX.setDevices(e.target.checked); SFX.ui(e.target.checked ? 'on' : 'off'); });
+$('sndUi').addEventListener('change', e => { SFX.setUi(e.target.checked); SFX.ui('on'); });
+
+/* ---- サウンドの有効化（Safari / iOS 対応） ---- */
+const soundBtn = $('soundBtn'), sndState = $('sndState'), meterBar = $('meterBar');
+let unlockAt = -1e9;
+
+function refreshSoundUI() {
+  const on = SFX.isOn();
+  soundBtn.textContent = SFX.cfg.muted ? '🔇' : '🔊';
+  soundBtn.classList.toggle('attn', !on);
+  sndState.textContent = !on ? 'タップで有効化' : SFX.cfg.muted ? '🔇 ミュート中' : '🔊 再生中';
+}
+SFX.setOnState(refreshSoundUI);
+
+function unlockAudio() {
+  if (!SFX.isOn()) {
+    SFX.init();
+    unlockAt = performance.now();
+    setTimeout(refreshSoundUI, 150);
+    setTimeout(refreshSoundUI, 600);
+  }
+}
+['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach(name => {
+  window.addEventListener(name, unlockAudio, { capture: true, passive: true });
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { SFX.resumeQuiet(); setTimeout(refreshSoundUI, 300); }
+});
+window.addEventListener('pageshow', () => { SFX.resumeQuiet(); setTimeout(refreshSoundUI, 300); });
+
+function toggleMute() {
+  const m = SFX.toggleMute();
+  refreshSoundUI();
+  toast(m ? '🔇 サウンドをミュートしました' : '🔊 サウンドを再生します');
+}
+soundBtn.addEventListener('click', () => {
+  if (performance.now() - unlockAt < 800) {
+    refreshSoundUI();
+    toast('🔊 効果音を有効にしました');
+    return;
+  }
+  toggleMute();
+});
+$('sndTest').addEventListener('click', () => {
+  SFX.init();
+  setTimeout(() => {
+    refreshSoundUI();
+    if (SFX.test()) toast('🔈 テスト音を再生しました（聞こえない場合は端末の音量を確認してください）');
+    else toast('⚠ オーディオを開始できませんでした（状態: ' + SFX.state() + '）。もう一度タップしてください');
+  }, 180);
+});
+
+const pauseBtn = $('pauseBtn'), pausedBadge = $('pausedBadge');
+function togglePause() {
+  S.paused = !S.paused;
+  pauseBtn.textContent = S.paused ? '▶' : '⏸';
+  pausedBadge.classList.toggle('show', S.paused);
+  SFX.ui(S.paused ? 'off' : 'on');
+}
+function stepOnce() { if (!S.paused) togglePause(); step(); }
+pauseBtn.addEventListener('click', togglePause);
+$('stepBtn').addEventListener('click', stepOnce);
+$('clearBtn').addEventListener('click', () => { clearAll(); SFX.ui('sweep'); toast('すべて消去しました'); });
+
+const helpEl = $('help');
+const toggleHelp = () => { helpEl.classList.toggle('show'); SFX.ui('tick'); };
+$('helpBtn').addEventListener('click', toggleHelp);
+$('helpClose').addEventListener('click', toggleHelp);
+helpEl.addEventListener('click', e => { if (e.target === helpEl) toggleHelp(); });
+
+document.querySelectorAll('.scene-btn').forEach(b => b.addEventListener('click', () => { loadScene(b.dataset.scene); SFX.ui('sweep'); }));
+
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') {
+    if (e.key === 'Escape') e.target.blur();
+    return;
+  }
+  if (e.key === 'Escape') { helpEl.classList.remove('show'); return; }
+  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  else if (e.key >= '1' && e.key <= '4') { setMode(Number(e.key) - 1); SFX.ui('tick'); }
+  else if (e.key === '[') setBrush(S.brush - 1);
+  else if (e.key === ']') setBrush(S.brush + 1);
+  else if (e.key === '.') stepOnce();
+  else if (e.key === 'g' || e.key === 'G') {
+    disableSensor(true);
+    setGravity((gDir + 2) & 7);
+    SFX.ui('tick');
+    toast('重力: ' + GRAV_NAMES[gDir]);
+  }
+  else if (e.key === 'e' || e.key === 'E') { selectItem({ kind: 'tool', id: 'erase' }); SFX.ui('tick'); }
+  else if (e.key === 'r' || e.key === 'R') { setReplace(!S.replace); SFX.ui(S.replace ? 'on' : 'off'); toast('上書きモード: ' + (S.replace ? 'ON' : 'OFF')); }
+  else if (e.key === 'm' || e.key === 'M') toggleMute();
+  else if (e.key === 'h' || e.key === 'H' || e.key === '?') toggleHelp();
+  else if (e.key === '/') { e.preventDefault(); searchEl.focus(); }
+});
+
+/* ===================== レイアウト ===================== */
+const centerEl = $('center'), cwrap = $('cwrap');
+function fitCanvas() {
+  const narrow = window.innerWidth <= 1100;
+  const aw = centerEl.clientWidth;
+  const ah = narrow ? Infinity : centerEl.clientHeight - legendEl.offsetHeight - 10;
+  const w = Math.max(240, Math.floor(Math.min(aw, ah * 1.5)));
+  cwrap.style.width = w + 'px';
+  cwrap.style.height = Math.floor(w / 1.5) + 'px';
+  legendEl.style.width = w + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(centerEl);
+window.addEventListener('resize', fitCanvas);
+window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 300));
+
+/* ===================== シーン ===================== */
+function clearAll() {
+  type.fill(EMPTY); temp.fill(S.ambient); life.fill(0); aux.fill(0);
+  lvx.fill(0); lvy.fill(0); hpOk.fill(0);
+  pv.fill(0); vx.fill(0); vy.fill(0);
+  TC.fill(0); TX.fill(0);
+  resetEV();
+  if (typeof b2ClearBodies === 'function') b2ClearBodies();
+  b2TerrainDirty = true;
+}
+
+function fillRect(x0, y0, x1, y1, id, prob = 1, t) {
+  for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) {
+    for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) {
+      if (rnd() < prob) {
+        const i = y * W + x;
+        place(i, id);
+        if (t !== undefined) temp[i] = t;
+      }
+    }
+  }
+}
+
+function sandPile(cx, half, height) {
+  for (let x = cx - half; x <= cx + half; x++) {
+    const h = Math.max(0, height - Math.abs(x - cx) * (height / half));
+    fillRect(x, (H - 9 - h) | 0, x, H - 9, SAND);
+  }
+}
+
+function scatter(id, n, x0, y0, x1, y1, cond) {
+  let tries = 0;
+  while (n > 0 && tries++ < n * 60) {
+    const x = x0 + ((rnd() * (x1 - x0 + 1)) | 0), y = y0 + ((rnd() * (y1 - y0 + 1)) | 0);
+    if (!inb(x, y)) continue;
+    const i = y * W + x;
+    if (cond(type[i])) { place(i, id); n--; }
+  }
+}
+
+const SCENES = {
+  hydro: {
+    msg: '水圧: 左は穴の開いた水槽（深い穴ほど勢いよく噴き出す）、右は連通管（太さが違っても水位がそろう）。3キーで水圧を表示',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      // トリチェリの水槽
+      fillRect(4, 64, 7, H - 9, WALL);
+      fillRect(60, 64, 63, H - 9, WALL);
+      fillRect(8, 72, 59, H - 9, WATER);
+      fillRect(60, 92, 63, 93, EMPTY);
+      fillRect(60, 112, 63, 113, EMPTY);
+      fillRect(60, 132, 63, 133, EMPTY);
+      fillRect(16, 56, 51, 56, SPOUT);
+      fillRect(66, H - 9, 150, H - 9, DRAIN);
+      fillRect(0, H - 9, 3, H - 9, DRAIN);
+      // 連通管（太・中・細の3本）
+      fillRect(152, 44, 239, H - 9, WALL);
+      fillRect(156, 140, 235, H - 9, EMPTY);
+      fillRect(156, 44, 179, 139, EMPTY);
+      fillRect(192, 44, 199, 139, EMPTY);
+      fillRect(214, 44, 215, 139, EMPTY);
+      fillRect(156, 140, 235, H - 9, WATER);
+      fillRect(156, 64, 179, 139, WATER);
+    }
+  },
+  eco: {
+    msg: '生態系: 池の魚、土の中のミミズ、地上のアリ、空の鳥。水を温めたり、種をまいたりしてみよう',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      fillRect(0, H - 34, W - 1, H - 9, SOIL);
+      fillRect(116, H - 34, 204, H - 9, STONE);
+      fillRect(120, H - 34, 200, H - 9, EMPTY);
+      fillRect(120, H - 28, 200, H - 9, WATER);
+      scatter(FISH, 16, 122, H - 26, 198, H - 10, t => t === WATER);
+      scatter(WORM, 18, 0, H - 32, 115, H - 10, t => t === SOIL);
+      scatter(WORM, 8, 205, H - 32, W - 1, H - 10, t => t === SOIL);
+      for (let x = 0; x < W; x++) {
+        if (x >= 116 && x <= 204) continue;
+        if (rnd() < 0.3) {
+          const i = (H - 35) * W + x;
+          place(i, PLANT);
+          life[i] = 2 + ((rnd() * 7) | 0);
+        }
+      }
+      fillRect(48, H - 64, 51, H - 35, WOOD);
+      for (let dy = -10; dy <= 10; dy++) {
+        for (let dx = -12; dx <= 12; dx++) {
+          if ((dx * dx) / 144 + (dy * dy) / 100 > 1) continue;
+          const x = 50 + dx, y = H - 70 + dy;
+          if (inb(x, y) && type[y * W + x] === EMPTY && rnd() < 0.85) place(y * W + x, PLANT);
+        }
+      }
+      fillRect(215, H - 60, 218, H - 35, WOOD);
+      for (let dy = -7; dy <= 7; dy++) {
+        for (let dx = -9; dx <= 9; dx++) {
+          if ((dx * dx) / 81 + (dy * dy) / 49 > 1) continue;
+          const x = 216 + dx, y = H - 64 + dy;
+          if (inb(x, y) && type[y * W + x] === EMPTY && rnd() < 0.85) place(y * W + x, PLANT);
+        }
+      }
+      scatter(SEED, 12, 0, H - 40, 110, H - 36, t => t === EMPTY);
+      scatter(ANT, 24, 0, H - 38, 110, H - 36, t => t === EMPTY);
+      scatter(ANT, 8, 206, H - 38, W - 1, H - 36, t => t === EMPTY);
+      scatter(BIRD, 10, 10, 12, 230, 55, t => t === EMPTY);
+    }
+  },
+  basic: {
+    msg: '基本: ビーカーの水、砂山、氷、雪が置いてあります',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      fillRect(95, 100, 96, H - 9, GLASS);
+      fillRect(143, 100, 144, H - 9, GLASS);
+      fillRect(95, H - 10, 144, H - 9, GLASS);
+      fillRect(97, 118, 142, H - 11, WATER);
+      fillRect(100, H - 8, 139, H - 6, HEATER);
+      sandPile(45, 35, 30);
+      fillRect(170, H - 8, 200, H - 6, COOLER);
+      fillRect(172, 128, 198, H - 9, ICE);
+      fillRect(210, 138, 230, H - 9, ICE);
+      fillRect(20, 60, 80, 62, WOOD);
+      fillRect(160, 60, 230, 62, METAL);
+      fillRect(165, 45, 225, 59, SNOW, 0.7);
+    }
+  },
+  blast: {
+    msg: '爆破実験:「点火」ツールで導火線の左端（木の柱のあたり）に火をつけよう',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      fillRect(112, H - 26, 128, H - 9, C4);
+      fillRect(20, H - 9, 111, H - 9, GUNPOWDER);
+      fillRect(14, H - 34, 17, H - 9, WOOD);
+      fillRect(70, H - 60, 71, H - 10, GLASS);
+      fillRect(168, H - 60, 169, H - 10, GLASS);
+      fillRect(146, H - 40, 151, H - 9, STONE);
+      sandPile(205, 28, 26);
+      fillRect(80, H - 70, 160, H - 68, METAL);
+      fillRect(90, H - 84, 150, H - 71, SNOW, 0.6);
+      fillRect(30, 40, 60, 60, GAS, 0.25);
+    }
+  },
+  vacuum: {
+    msg: '減圧沸騰: 密閉容器の中の気圧が下がり、50℃の水が沸騰します（深い所ほど沸騰しにくい）',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      fillRect(80, 80, 83, H - 9, METAL);
+      fillRect(156, 80, 159, H - 9, METAL);
+      fillRect(80, 80, 159, 83, METAL);
+      fillRect(84, 112, 155, H - 9, WATER, 1, 50);
+      fillRect(112, 88, 127, 95, VACUUM);
+      fillRect(20, 112, 21, H - 9, GLASS);
+      fillRect(58, 112, 59, H - 9, GLASS);
+      fillRect(22, 122, 57, H - 9, WATER, 1, 50);
+      fillRect(180, 112, 181, H - 9, GLASS);
+      fillRect(218, 112, 219, H - 9, GLASS);
+      fillRect(182, 122, 217, H - 9, WATER, 1, 50);
+      fillRect(182, H - 8, 217, H - 6, HEATER);
+    }
+  },
+  physics: {
+    msg: '剛体物理 (Box2D): 水車に水が落ちて回転し、木箱や氷が水に浮きます。Shift+ドラッグや「剛体を掴む」で振り子を振ってTNTやガラス箱を壊してみよう',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      // 左: 水車と給水口（左側の羽根に水が当たって回転）
+      fillRect(8, 20, 24, 21, SPOUT);
+      b2Spawn('spinner_wood', 28, 72, 10);
+      fillRect(2, H - 10, 62, H - 9, DRAIN);
+
+      // 中央: 浮力実験プールとヒーター上の鉄球
+      fillRect(66, 106, 68, H - 9, WALL);
+      fillRect(150, 106, 152, H - 9, WALL);
+      fillRect(69, 114, 149, H - 9, WATER);
+      b2Spawn('box_wood', 86, 98, 6);
+      b2Spawn('box_ice', 112, 100, 6);
+      b2Spawn('ball_rubber', 135, 76, 5);
+
+      // 中央上: 鉄球を載せたヒーター台座
+      fillRect(74, 48, 102, 51, METAL);
+      fillRect(76, 52, 100, 53, HEATER);
+      b2Spawn('ball_metal', 88, 38, 6);
+
+      // 振り子（鉄球）
+      b2Spawn('pendulum_metal', 138, 26, 7, 5, 0);
+
+      // 右: ドミノ倒し + ガラス箱 + TNT箱
+      fillRect(160, 130, 232, 133, STONE);
+      for (let d = 0; d < 5; d++) b2Spawn('domino_wood', 172 + d * 10, 118, 7);
+      b2Spawn('box_tnt', 224, 122, 6);
+      fillRect(206, 96, 208, 129, GLASS);
+      b2Spawn('box_glass', 188, H - 18, 7);
+      b2Spawn('poly_rock', 216, H - 18, 7);
+    }
+  }
+};
+
+function loadScene(key) {
+  clearAll();
+  SCENES[key].build();
+  if (typeof b2RebuildTerrain === 'function') b2RebuildTerrain();
+  toast(SCENES[key].msg);
+}
+
+/* ===================== ステータス ===================== */
+const hudEl = $('hud');
+let fps = 0, fpsFrames = 0, fpsTime = performance.now();
+
+function updateStatus() {
+  if (mouse.inside) {
+    const x = Math.floor(mouse.x), y = Math.floor(mouse.y);
+    const i = y * W + x, a = (y >> 2) * AW + (x >> 2);
+    const hitB = S.rigid ? b2PickBody(mouse.x / PPM, mouse.y / PPM, false) : null;
+    if (hitB && hitB.getUserData() && hitB.getUserData().def) {
+      const ud = hitB.getUserData(), r = ud.def;
+      const v = hitB.getLinearVelocity();
+      hudEl.innerHTML =
+        `<span><span class="hsw" style="background:${rgb(r.color)}"></span><b>${r.name}</b></span>` +
+        `<span>🌡 ${ud.temp.toFixed(1)}℃</span>` +
+        `<span>⚡ ${Math.hypot(v.x, v.y).toFixed(1)} m/s</span>` +
+        `<span>⚖ ${hitB.getMass().toFixed(2)} kg</span>` +
+        `<span class="dim">Box2D剛体</span>`;
+    } else {
+      const ti = type[i], e = EL[ti];
+      const isLiq = KIND[ti] === K_LIQUID && hpOk[i];
+      const pr = isLiq ? hp[i] : pv[a];
+      let water = '';
+      if (isLiq) {
+        const g = hp[i] - pv[a];
+        water = `<span class="aq">💧 水圧 ${g >= 0 ? '+' : ''}${g.toFixed(2)}（深さ ${Math.max(0, g / HK).toFixed(0)}）</span>`;
+      }
+      hudEl.innerHTML =
+        `<span><span class="hsw" style="${swatchCss(e)}"></span><b>${e.icon ? e.icon + ' ' : ''}${e.name}</b></span>` +
+        `<span>🌡 ${temp[i].toFixed(1)}℃</span>` +
+        `<span>⦿ ${pr.toFixed(2)}</span>` +
+        water +
+        `<span>💨 ${Math.hypot(vx[a], vy[a]).toFixed(2)}</span>` +
+        `<span class="dim">(${x}, ${y})</span>`;
+    }
+    hudEl.classList.add('show');
+  } else {
+    hudEl.classList.remove('show');
+  }
+  $('fpsV').textContent = fps;
+  $('cntV').textContent = particleCount.toLocaleString();
+  $('lifeV').textContent = (TC[ANT] + TC[WORM] + TC[FISH] + TC[BIRD]).toLocaleString();
+  $('rbV').textContent = b2Bodies.length.toLocaleString();
+  if (sensorOn) updateGBadge();
+}
+
+/* ===================== サウンド連携 ===================== */
+function windStats() {
+  if (!S.air) return { sum: 0, x: W / 2, avg: 0 };
+  let sum = 0, sx = 0, act = 0;
+  for (let a = 0; a < AN; a++) {
+    const m = Math.abs(vx[a]) + Math.abs(vy[a]);
+    if (m > 0.3) { sum += m; sx += (a % AW) * m; act++; }
+  }
+  return { sum, x: sum > 0 ? (sx / sum) * CS : W / 2, avg: act ? sum / act : 0 };
+}
+
+const audioState = {
+  dt: 0, paused: false, ev: EV, fire: 0, fireX: 0, lava: 0, lavaX: 0,
+  heat: 0, heatX: 0, pump: 0, pumpX: 0, bird: 0, birdX: 0, wind: null
+};
+const avgX = (a, b) => {
+  const n = TC[a] + (b !== undefined ? TC[b] : 0);
+  return n ? (TX[a] + (b !== undefined ? TX[b] : 0)) / n : W / 2;
+};
+
+function updateAudio(dtSec) {
+  if (SFX.isOn()) {
+    audioState.dt = dtSec;
+    audioState.paused = S.paused;
+    audioState.fire = TC[FIRE];
+    audioState.fireX = avgX(FIRE);
+    audioState.lava = TC[LAVA];
+    audioState.lavaX = avgX(LAVA);
+    audioState.heat = TC[HEATER] + TC[COOLER];
+    audioState.heatX = avgX(HEATER, COOLER);
+    audioState.pump = TC[PUMP] + TC[VACUUM];
+    audioState.pumpX = avgX(PUMP, VACUUM);
+    audioState.bird = TC[BIRD];
+    audioState.birdX = avgX(BIRD);
+    audioState.wind = windStats();
+    SFX.update(audioState);
+    const r = SFX.level();
+    const db = 20 * Math.log10(r + 1e-6);
+    meterBar.style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
+  }
+  resetEV();
+}
+
+/* ===================== メインループ ===================== */
+const STEP_MS = 1000 / 60;
+let acc = 0, last = performance.now(), tick = 0;
+
+function loop(now) {
+  const dt = now - last;
+  last = now;
+  acc += Math.min(dt, 100) * S.speed;
+  applyInput();
+  let steps = 0;
+  while (acc >= STEP_MS && steps < 4) {
+    if (!S.paused) step();
+    acc -= STEP_MS;
+    steps++;
+  }
+  if (steps >= 4) acc = 0;
+  render();
+  updateAudio(Math.min(dt, 100) / 1000);
+  fpsFrames++;
+  if (now - fpsTime >= 1000) { fps = fpsFrames; fpsFrames = 0; fpsTime = now; }
+  if ((tick++ % 6) === 0) updateStatus();
+  requestAnimationFrame(loop);
+}
+
+b2Init();
+buildPalette();
+buildTabs();
+filterPalette();
+selectItem({ kind: 'el', id: WATER });
+setMode(0);
+setSpeed(1);
+setShape(0);
+setBrush(4);
+setGravity(0);
+loadScene('hydro');
+fitCanvas();
+refreshSoundUI();
+setTimeout(() => { if (!SFX.isOn()) toast('🔊 画面のどこかをタップすると効果音が鳴るようになります'); }, 3600);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
