@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Thermo Powder - 温度・圧力のパウダーゲーム</title>
 <script src="https://cdn.jsdelivr.net/npm/planck@1.5.1/dist/planck.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
   :root {
     --bg: #0b0d13;
@@ -60,13 +61,17 @@
   }
   .brand { display: flex; align-items: center; gap: 10px; margin-right: 4px; }
   .logo {
-    width: 34px; height: 34px;
+    width: 32px; height: 32px;
     display: grid; place-items: center;
-    font-size: 18px;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #ff7a3d, #4da3ff);
-    box-shadow: 0 4px 14px rgba(77, 163, 255, .25);
+    border-radius: 7px;
+    background: var(--panel2);
+    border: 1px solid var(--line2);
+    color: var(--accent);
   }
+  .logo svg { width: 17px; height: 17px; }
+  .lucide, .ic-inline { width: 14px; height: 14px; vertical-align: -2px; flex: none; }
+  .stat .lucide, .stat .ic-inline { width: 12px; height: 12px; margin-right: 3px; opacity: .85; }
+  .scene-btn .lucide { width: 18px; height: 18px; margin: 3px 0 2px; color: #b9c4dc; }
   .title { font-weight: 700; font-size: 15px; letter-spacing: .02em; }
   .subtitle { font-size: 11px; color: var(--muted); }
   .tb-group { display: flex; align-items: center; gap: 6px; }
@@ -220,12 +225,22 @@
     box-shadow: 0 10px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(77, 163, 255, .05);
     background: #000;
   }
-  canvas#view {
+  canvas#glView {
+    position: absolute;
+    inset: 0;
     width: 100%; height: 100%;
     display: block;
-    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  canvas#view {
+    position: relative;
+    width: 100%; height: 100%;
+    display: block;
     cursor: none;
     touch-action: none;
+  }
+  canvas#view.pixelated {
+    image-rendering: pixelated;
   }
   .hud {
     position: absolute; left: 10px; top: 10px;
@@ -443,15 +458,15 @@
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <div class="logo">🌡️</div>
+      <div class="logo"><i data-lucide="flame"></i></div>
       <div>
         <div class="title">Thermo Powder</div>
         <div class="subtitle">温度・圧力・水圧のパウダーゲーム</div>
       </div>
     </div>
     <div class="tb-group">
-      <button class="btn icon primary" id="pauseBtn" title="一時停止 / 再開 (Space)">⏸</button>
-      <button class="btn icon" id="stepBtn" title="1コマ進める (.)">⏭</button>
+      <button class="btn icon primary" id="pauseBtn" title="一時停止 / 再開 (Space)"><i data-lucide="pause"></i></button>
+      <button class="btn icon" id="stepBtn" title="1コマ進める (.)"><i data-lucide="step-forward"></i></button>
       <div class="seg sm" id="speedSeg" title="シミュレーション速度"></div>
     </div>
     <div class="tb-group">
@@ -461,23 +476,23 @@
     <div class="tb-group">
       <span class="tb-label">重力</span>
       <div class="seg" id="gravSeg"></div>
-      <button class="btn" id="sensorBtn" title="スマホの傾きで重力の向きを変える">📱 傾き</button>
+      <button class="btn" id="sensorBtn" title="スマホの傾きで重力の向きを変える"><i data-lucide="smartphone"></i> 傾き</button>
     </div>
     <div class="spacer"></div>
     <div class="stat"><b id="fpsV">0</b> FPS</div>
     <div class="stat"><b id="cntV">0</b> 粒子</div>
-    <div class="stat">🐾 <b id="lifeV">0</b></div>
-    <div class="stat" title="Box2D 剛体の数"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;opacity:.85"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><b id="rbV">0</b> 剛体</div>
-    <button class="btn danger" id="clearBtn" title="全消去">🗑 全消去</button>
-    <button class="btn icon attn" id="soundBtn" title="サウンド ON/OFF (M)">🔊</button>
-    <button class="btn icon" id="helpBtn" title="操作ガイド (H)">?</button>
+    <div class="stat" title="生き物の数"><i data-lucide="fish"></i><b id="lifeV">0</b></div>
+    <div class="stat" title="Box2D 剛体の数"><i data-lucide="box"></i><b id="rbV">0</b> 剛体</div>
+    <button class="btn danger" id="clearBtn" title="全消去"><i data-lucide="trash-2"></i> 全消去</button>
+    <button class="btn icon attn" id="soundBtn" title="サウンド ON/OFF (M)"><i data-lucide="volume-2"></i></button>
+    <button class="btn icon" id="helpBtn" title="操作ガイド (H)"><i data-lucide="circle-help"></i></button>
   </header>
 
   <main class="main">
     <aside class="panel left">
       <div class="panel-head">
         <div class="panel-title">マテリアル</div>
-        <input class="search" id="search" type="text" placeholder="🔍 検索（/ キー）">
+        <input class="search" id="search" type="text" placeholder="検索（/ キー）">
         <div class="tabs" id="tabs"></div>
       </div>
       <div class="palette" id="palette"></div>
@@ -485,9 +500,10 @@
 
     <section class="center" id="center">
       <div class="canvas-wrap" id="cwrap">
+        <canvas id="glView" width="960" height="640"></canvas>
         <canvas id="view" width="960" height="640"></canvas>
         <div class="hud" id="hud"></div>
-        <div class="badge" id="pausedBadge">⏸ 一時停止中</div>
+        <div class="badge" id="pausedBadge"><i data-lucide="pause"></i> 一時停止中</div>
         <div class="gbadge"><span class="garrow" id="gArrow">↓</span><span id="gText">重力: 下</span></div>
       </div>
       <div class="legend" id="legend"></div>
@@ -505,6 +521,15 @@
         <div class="card-desc" id="cardDesc"></div>
         <div class="chips" id="cardTags"></div>
       </div>
+
+      <section class="sec">
+        <div class="sec-title">ビジュアル</div>
+        <div class="field row">
+          <span>リアル描画 (WebGL2)</span>
+          <label class="switch"><input type="checkbox" id="realOn" checked><span></span></label>
+        </div>
+        <div class="field row"><span>照明・背景</span><div class="seg sm" id="envSeg"></div></div>
+      </section>
 
       <section class="sec">
         <div class="sec-title">ブラシ</div>
@@ -541,7 +566,7 @@
           <span id="sndState">タップで有効化</span>
           <div class="meter"><i id="meterBar"></i></div>
         </div>
-        <button class="btn wide" id="sndTest">🔈 テスト再生</button>
+        <button class="btn wide" id="sndTest"><i data-lucide="volume-1"></i> テスト再生</button>
       </section>
 
       <section class="sec">
@@ -570,18 +595,19 @@
           <span>Box2D 剛体演算</span>
           <label class="switch"><input type="checkbox" id="rigidOn" checked><span></span></label>
         </div>
-        <button class="btn wide" id="clearRigidBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>剛体だけ消去</button>
+        <button class="btn wide" id="clearRigidBtn"><i data-lucide="trash-2"></i>剛体だけ消去</button>
       </section>
 
       <section class="sec">
         <div class="sec-title">シーン</div>
         <div class="scene-grid">
-          <button class="scene-btn" data-scene="hydro"><span class="ic">💧</span>水圧</button>
-          <button class="scene-btn" data-scene="eco"><span class="ic">🌱</span>生態系</button>
-          <button class="scene-btn" data-scene="basic"><span class="ic">🧪</span>基本</button>
-          <button class="scene-btn" data-scene="blast"><span class="ic">💣</span>爆破実験</button>
-          <button class="scene-btn" data-scene="vacuum"><span class="ic">🫧</span>減圧沸騰</button>
-          <button class="scene-btn" data-scene="physics"><svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>剛体物理</button>
+          <button class="scene-btn" data-scene="hydro"><i data-lucide="droplets"></i>水圧</button>
+          <button class="scene-btn" data-scene="eco"><i data-lucide="sprout"></i>生態系</button>
+          <button class="scene-btn" data-scene="basic"><i data-lucide="flask-conical"></i>基本</button>
+          <button class="scene-btn" data-scene="blast"><i data-lucide="bomb"></i>爆破実験</button>
+          <button class="scene-btn" data-scene="vacuum"><i data-lucide="gauge"></i>減圧沸騰</button>
+          <button class="scene-btn" data-scene="physics"><i data-lucide="box"></i>剛体物理</button>
+          <button class="scene-btn" data-scene="electric"><i data-lucide="zap"></i>電気実験</button>
         </div>
       </section>
     </aside>
@@ -592,7 +618,7 @@
 
 <div class="modal" id="help">
   <div class="modal-box">
-    <div class="modal-head"><b>操作ガイド</b><button class="btn icon" id="helpClose">✕</button></div>
+    <div class="modal-head"><b>操作ガイド</b><button class="btn icon" id="helpClose"><i data-lucide="x"></i></button></div>
     <div class="modal-body">
       <table class="keys">
         <tr><td><kbd>左ドラッグ</kbd></td><td>配置 / ツール使用（剛体は投げる）</td></tr>
@@ -602,7 +628,7 @@
         <tr><td><kbd>ホイール</kbd> <kbd>[</kbd> <kbd>]</kbd></td><td>ブラシサイズ</td></tr>
         <tr><td><kbd>Space</kbd></td><td>一時停止 / 再開</td></tr>
         <tr><td><kbd>.</kbd></td><td>1コマ進める</td></tr>
-        <tr><td><kbd>1</kbd>〜<kbd>4</kbd></td><td>表示切替</td></tr>
+        <tr><td><kbd>1</kbd>〜<kbd>5</kbd></td><td>表示切替（通常・温度・圧力・風・電気）</td></tr>
         <tr><td><kbd>G</kbd></td><td>重力を90°回転</td></tr>
         <tr><td><kbd>E</kbd></td><td>消しゴム</td></tr>
         <tr><td><kbd>R</kbd></td><td>上書きモード</td></tr>
@@ -613,15 +639,16 @@
       <div class="tips">
         <b>実験のヒント</b>
         <ul>
-          <li>💧 <b>水圧</b>は深さに比例します。つながった容器では水位がそろい、サイフォンも動きます。</li>
+          <li><b>水圧</b>は深さに比例します。つながった容器では水位がそろい、サイフォンも動きます。</li>
           <li>水槽に穴を開けると、深い穴ほど勢いよく噴き出します（圧力表示 <kbd>3</kbd> で水圧が見えます）。</li>
           <li>水面を「加圧」ツールで押すと、つながった反対側の水位が上がります。</li>
           <li>深い水は沸点が上がります。ガラスの水槽は深さ約125マスの水圧で割れます。</li>
-          <li>📱 <b>傾き</b>をONにすると、スマホを傾けた方向に重力が向きます（HTTPSで開いたときのみ）。</li>
-          <li>🐾 魚はミミズやアリを、鳥はアリや種を食べて増えます。水中で爆発させると…？</li>
-          <li>🔊 iPhoneでも、最初に画面をタップすると音が鳴ります。</li>
-          <li>📦 <b>剛体 (Box2D)</b>: 木箱や氷は水に浮き、鉄球や石は沈みます（溶岩には石も浮きます）。ドラッグで投げ入れ、<kbd>Shift</kbd>+ドラッグや「剛体を掴む」で振り回せます。</li>
-          <li>🔥 焼けた鉄球で水を沸騰させたり、木箱を燃やしたり、強い衝撃でガラス箱やTNTを破壊できます。水車に水を流すと回転します。</li>
+          <li><b>傾き</b>をONにすると、スマホを傾けた方向に重力が向きます（HTTPSで開いたときのみ）。</li>
+          <li>魚はミミズやアリを、鳥はアリや種を食べて増えます。水中で爆発させると…？</li>
+          <li>iPhoneでも、最初に画面をタップすると音が鳴ります。</li>
+          <li><b>剛体 (Box2D)</b>: 木箱や氷は水に浮き、鉄球や石は沈みます（溶岩には石も浮きます）。ドラッグで投げ入れ、<kbd>Shift</kbd>+ドラッグや「剛体を掴む」で振り回せます。</li>
+          <li>焼けた鉄球で水を沸騰させたり、木箱を燃やしたり、強い衝撃でガラス箱やTNTを破壊できます。水車に水を流すと回転します。</li>
+          <li><b>電気</b>: 電池と銅線で電球を光らせたり、電熱線で水を沸騰させたり、塩水を電気分解（可燃ガス発生）できます。テスラコイルや「放電」ツールで稲妻を飛ばし、鉄球を配線の隙間に入れれば物理スイッチになります。</li>
         </ul>
       </div>
     </div>
@@ -677,6 +704,7 @@ function def(key, name, cat, kind, color, vari, opt = {}) {
     id, key, name, cat, kind, color, vari,
     dens: opt.dens ?? 0,
     cond: opt.cond ?? 0.05,
+    econd: opt.econd ?? 0,
     t0: opt.t0,
     slide: opt.slide ?? 0.5,
     flow: opt.flow ?? 1,
@@ -685,7 +713,7 @@ function def(key, name, cat, kind, color, vari, opt = {}) {
     block: opt.block ?? (kind === K_SOLID),
     place: opt.place ?? 0.3,
     cap: opt.cap ?? 0,
-    icon: opt.icon || '',
+    svg: opt.svg || '',
     kl: opt.kl || '',
     desc: opt.desc || '',
     tags: opt.tags || []
@@ -700,35 +728,48 @@ const WALL = def('WALL', '壁', '固体', K_SOLID, [105, 105, 118], 6,
 const STONE = def('STONE', '石', '固体', K_SOLID, [125, 125, 130], 22,
   { cond: 0.06, desc: '1100℃で溶けて溶岩になります。強い圧力を受けると砕けて砂になります。', tags: ['融点 1100℃', '圧力 +15 で粉砕'] });
 const METAL = def('METAL', '金属', '固体', K_SOLID, [165, 175, 190], 8,
-  { cond: 0.24, desc: '熱をとてもよく伝えます。酸に強く、1538℃で溶けます。', tags: ['融点 1538℃', '高熱伝導', '耐酸'] });
+  { cond: 0.24, econd: 0.96, desc: '熱も電気もよく伝えます。酸に強く、1538℃で溶けます。', tags: ['融点 1538℃', '高熱伝導', '導体'] });
 const GLASS = def('GLASS', 'ガラス', '固体', K_SOLID, [160, 210, 225], 8,
   { cond: 0.06, desc: '圧力の変化に弱く、すぐに割れます。深い水槽では水圧（深さ約125マス）でも割れます。酸では溶けません。', tags: ['気圧 ±5 で破損', '水圧 5 で破損', '耐酸'] });
 const WOOD = def('WOOD', '木', '固体', K_SOLID, [125, 82, 45], 18,
   { cond: 0.03, desc: '300℃で火がつき、長く燃えます。燃えると灰と煙が出ます。', tags: ['発火 300℃', '可燃'] });
 const PLANT = def('PLANT', '植物', '固体', K_SOLID, [45, 165, 60], 28,
-  { cond: 0.05, desc: '水を吸って広がり、重力と反対の方向へ伸びます。200℃で燃えます。', tags: ['発火 200℃', '水で成長'] });
+  { cond: 0.05, econd: 0.18, desc: '水を吸って広がり、重力と反対の方向へ伸びます。200℃で燃えます。', tags: ['発火 200℃', '水で成長'] });
 const ICE = def('ICE', '氷', '固体', K_SOLID, [165, 210, 250], 12,
   { cond: 0.2, t0: -20, desc: '0℃で融けて水になります。圧力が高いほど低い温度で融けます。', tags: ['融点 0℃', '高圧で融点低下'] });
 
 const HEATER = def('HEATER', 'ヒーター', '装置', K_SOLID, [230, 80, 40], 0,
-  { cond: 0.2, desc: '設定した温度を保ち、周りを温め続けます。', tags: ['温度固定', '右パネルで設定'] });
+  { cond: 0.2, econd: 0.65, desc: '設定した温度を保ち、周りを温め続けます。', tags: ['温度固定', '右パネルで設定'] });
 const COOLER = def('COOLER', 'クーラー', '装置', K_SOLID, [50, 130, 240], 0,
-  { cond: 0.2, desc: '設定した温度を保ち、周りを冷やし続けます。', tags: ['温度固定', '右パネルで設定'] });
+  { cond: 0.2, econd: 0.65, desc: '設定した温度を保ち、周りを冷やし続けます。', tags: ['温度固定', '右パネルで設定'] });
 const PUMP = def('PUMP', '加圧ポンプ', '装置', K_SOLID, [200, 60, 160], 0,
-  { cond: 0.05, block: false, desc: '周りの気圧を上げ続けます。空気は通します。水面に使うと水を押し下げます。', tags: ['気圧 ↑', '通気'] });
+  { cond: 0.05, econd: 0.65, block: false, desc: '周りの気圧を上げ続けます。空気は通します。水面に使うと水を押し下げます。', tags: ['気圧 ↑', '通気'] });
 const VACUUM = def('VACUUM', '減圧ポンプ', '装置', K_SOLID, [90, 60, 200], 0,
-  { cond: 0.05, block: false, desc: '周りの気圧を下げ続けます。気圧が下がると水の沸点も下がり、水を吸い上げます。', tags: ['気圧 ↓', '通気'] });
+  { cond: 0.05, econd: 0.65, block: false, desc: '周りの気圧を下げ続けます。気圧が下がると水の沸点も下がり、水を吸い上げます。', tags: ['気圧 ↓', '通気'] });
 const SPOUT = def('SPOUT', '給水口', '装置', K_SOLID, [40, 190, 205], 0,
-  { cond: 0.05, desc: '周りの空いている場所に水を出し続けます。', tags: ['水を生成'] });
+  { cond: 0.05, econd: 0.65, desc: '周りの空いている場所に水を出し続けます。', tags: ['水を生成'] });
 const DRAIN = def('DRAIN', '排水口', '装置', K_SOLID, [48, 50, 64], 6,
-  { cond: 0.05, desc: '触れた液体を吸い込んで消します。', tags: ['液体を除去'] });
+  { cond: 0.05, econd: 0.65, desc: '触れた液体を吸い込んで消します。', tags: ['液体を除去'] });
+
+const WIRE = def('WIRE', '銅線', '電気', K_SOLID, [198, 122, 70], 10,
+  { cond: 0.28, econd: 1.0, desc: '電気をほとんど減衰させずに高速で通す銅の配線です。1085℃で溶けて断線します。', tags: ['超高導電', '融点 1085℃', '配線'] });
+const BATTERY = def('BATTERY', '電池', '電気', K_SOLID, [52, 64, 84], 4,
+  { cond: 0.08, econd: 1.0, desc: '隣接する導体へ安定して電気を送り続ける電源です。250℃を超えると熱暴走して発火・爆発します。', tags: ['直流電源', '250℃で熱暴走'] });
+const TESLA = def('TESLA', 'テスラコイル', '電気', K_SOLID, [132, 114, 224], 8,
+  { cond: 0.12, econd: 1.0, desc: '高電圧を発生させ、離れた導体や水・金属剛体へ向けて枝分かれする稲妻（アーク放電）を飛ばします。', tags: ['高圧放電', 'アーク発射', '可燃物に着火'] });
+const LAMP = def('LAMP', '電球', '電気', K_SOLID, [215, 204, 168], 6,
+  { cond: 0.08, econd: 0.92, desc: '電気を流すとフィラメントが明るく発光し、周囲をリアルに照らします。強い衝撃や気圧変化で割れます。', tags: ['通電発光', '照明', '気圧 ±6 で破損'] });
+const COIL = def('COIL', '電熱線', '電気', K_SOLID, [108, 92, 86], 8,
+  { cond: 0.18, econd: 0.88, desc: '電気抵抗の高いニクロム線です。通電するとジュール熱で最大1250℃まで赤熱し、水を沸騰させたり物に点火します。', tags: ['ジュール発熱', '最大 1250℃', '電気加熱'] });
+const INSULATOR = def('INSULATOR', '絶縁体', '電気', K_SOLID, [44, 48, 56], 6,
+  { cond: 0.01, econd: 0.0, desc: '電気を完全に遮断するゴム被覆です。配線同士のショートや漏電を防ぎます。350℃で燃えます。', tags: ['完全絶縁', '断熱', '発火 350℃'] });
 
 const SAND = def('SAND', '砂', '粉体', K_POWDER, [218, 192, 120], 22,
   { dens: 15, cond: 0.06, slide: 0.9, desc: 'さらさらと流れて山を作ります。1400℃でガラスになります。', tags: ['1400℃でガラス化'] });
 const SOIL = def('SOIL', '土', '粉体', K_POWDER, [115, 78, 45], 18,
   { dens: 14, cond: 0.05, slide: 0.55, desc: '水を吸うと泥になります。種をまくと植物が育ちます。', tags: ['吸水 → 泥', '種が育つ'] });
 const MUD = def('MUD', '泥', '粉体', K_POWDER, [80, 58, 40], 12,
-  { dens: 16, cond: 0.1, slide: 0.12, desc: '重く、崩れにくい粉です。100℃で乾いて土に戻ります。', tags: ['100℃で乾燥'] });
+  { dens: 16, cond: 0.1, econd: 0.36, slide: 0.12, desc: '重く、崩れにくい粉です。水分を含むため少し電気を通します。100℃で乾いて土に戻ります。', tags: ['100℃で乾燥', '弱導電'] });
 const SALT = def('SALT', '塩', '粉体', K_POWDER, [238, 238, 238], 10,
   { dens: 13, cond: 0.08, slide: 0.9, desc: '水に溶けて塩水になります。氷や雪にかけると融かします。', tags: ['水に溶解', '融雪'] });
 const SNOW = def('SNOW', '雪', '粉体', K_POWDER, [235, 243, 255], 8,
@@ -741,13 +782,13 @@ const BGLASS = def('BGLASS', '割れガラス', '粉体', K_POWDER, [150, 195, 2
   { dens: 14, cond: 0.06, slide: 0.6, desc: '割れたガラスのかけらです。1400℃で溶けて元のガラスに戻ります。', tags: ['1400℃で再結合'] });
 
 const WATER = def('WATER', '水', '液体', K_LIQUID, [40, 100, 230], 6,
-  { dens: 10, cond: 0.18, spread: 5, desc: '深いほど水圧が高くなり、沸点も上がります。つながった容器では水位がそろい（連通管）、容器の穴からは深さに応じた勢いで噴き出します。落ちると加速し、しぶきを上げます。空気は通しません。', tags: ['凝固 0℃', '沸点 100℃+圧力×6', '水圧 深さ×0.04', '連通管'] });
+  { dens: 10, cond: 0.18, econd: 0.48, spread: 5, desc: '深いほど水圧が高くなり、沸点も上がります。電気を少し通し、強い電流で電気分解（可燃ガス発生）が起きます。', tags: ['凝固 0℃', '沸点 100℃+圧力×6', '水圧 深さ×0.04', '電気分解'] });
 const SALTWATER = def('SALTWATER', '塩水', '液体', K_LIQUID, [70, 125, 215], 6,
-  { dens: 11, cond: 0.18, spread: 5, desc: '-21℃まで凍りません。沸騰させると塩が残ります。水より少し重いです。', tags: ['凝固 -21℃', '蒸発で塩'] });
+  { dens: 11, cond: 0.18, econd: 0.86, spread: 5, desc: '-21℃まで凍らず、電気を非常によく通します。通電すると激しく電気分解して可燃ガスを発生します。', tags: ['凝固 -21℃', '蒸発で塩', '電解質・高導電'] });
 const OIL = def('OIL', '油', '液体', K_LIQUID, [125, 95, 35], 8,
   { dens: 8, cond: 0.05, flow: 0.8, desc: '水より軽いので水に浮きます。250℃で燃え始めます。', tags: ['発火 250℃', '水に浮く'] });
 const ACID = def('ACID', '酸', '液体', K_LIQUID, [120, 250, 60], 14,
-  { dens: 11, cond: 0.1, spread: 4, desc: 'ほとんどの物を溶かします。ガラスと壁は溶かせません。', tags: ['腐食', 'ガラス容器で保管'] });
+  { dens: 11, cond: 0.1, econd: 0.82, spread: 4, desc: 'ほとんどの物を溶かし、電気もよく通します。ガラスと壁は溶かせません。', tags: ['腐食', '電解質', 'ガラス容器で保管'] });
 const LAVA = def('LAVA', '溶岩', '液体', K_LIQUID, [255, 90, 0], 30,
   { dens: 20, cond: 0.08, flow: 0.3, spread: 1, t0: 1500, desc: '約1500℃の溶けた岩です。900℃より冷えると固まって石になります。とても重く、砂や石も浮きます。', tags: ['約1500℃', '900℃で固化'] });
 const LN2 = def('LN2', '液体窒素', '液体', K_LIQUID, [195, 225, 255], 6,
@@ -763,48 +804,50 @@ const FIRE = def('FIRE', '火', '気体', K_GAS, [255, 140, 0], 0,
   { dens: -2, cond: 0.12, rise: 0.7, t0: 900, desc: '周りを熱し、燃える物に燃え移ります。水をかけると消えます。', tags: ['約900℃', '水で消火'] });
 
 const GUNPOWDER = def('GUNPOWDER', '火薬', '爆発物', K_POWDER, [72, 70, 70], 18,
-  { dens: 12, cond: 0.05, slide: 0.8, desc: '180℃で爆発する粉です。一列に並べると導火線になります。', tags: ['起爆 180℃', '威力 小', '粉体'] });
+  { dens: 12, cond: 0.05, econd: 0.25, slide: 0.8, desc: '180℃または電気スパークで爆発する粉です。一列に並べると導火線になります。', tags: ['起爆 180℃/電気', '威力 小', '粉体'] });
 const NITRO = def('NITRO', 'ニトロ', '爆発物', K_LIQUID, [200, 225, 90], 6,
-  { dens: 12, cond: 0.08, desc: '熱にも衝撃にも弱い液体爆薬です。爆発の衝撃で次々と誘爆します。', tags: ['起爆 120℃', '衝撃 ±6', '威力 中', '液体'] });
+  { dens: 12, cond: 0.08, econd: 0.22, desc: '熱・衝撃・電気に弱い液体爆薬です。爆発の衝撃で次々と誘爆します。', tags: ['起爆 120℃/電気', '衝撃 ±6', '威力 中'] });
 const C4 = def('C4', 'C4', '爆発物', K_SOLID, [228, 220, 196], 10,
-  { cond: 0.03, desc: '形が崩れない固形爆薬です。火に触れる・400℃を超える・強い衝撃を受けると起爆します。水中で爆発すると衝撃波が水中を伝わります。', tags: ['起爆 火/400℃', '衝撃 ±10', '威力 大', '形状保持'] });
+  { cond: 0.03, econd: 0.22, desc: '形が崩れない固形爆薬です。火・400℃・強い衝撃・電気信号で起爆します。銅線をつなげば遠隔爆破できます。', tags: ['起爆 火/400℃/電気', '衝撃 ±10', '威力 大'] });
 
 const ANT = def('ANT', 'アリ', '生き物', K_POWDER, [178, 62, 36], 18,
-  { dens: 12, cond: 0.06, place: 0.05, cap: 400, icon: '🐜', kl: '生物',
-    desc: '地面や水面を歩き回り、壁も登ります。土にもぐり、種・植物・亡骸を食べて増えます。暑さ・寒さ・水没に弱いです。',
+  { dens: 12, cond: 0.06, econd: 0.35, place: 0.05, cap: 400, svg: 'ant', kl: '生物',
+    desc: '地面や水面を歩き回り、壁も登ります。土にもぐり、種・植物・亡骸を食べて増えます。暑さ・寒さ・水没・感電に弱いです。',
     tags: ['適温 -5〜55℃', '壁を登る', '水に浮く', '食べて増える'] });
 const WORM = def('WORM', 'ミミズ', '生き物', K_POWDER, [230, 128, 150], 10,
-  { dens: 13, cond: 0.06, place: 0.04, cap: 200, icon: '🪱', kl: '生物',
+  { dens: 13, cond: 0.06, econd: 0.35, place: 0.04, cap: 200, svg: 'worm', kl: '生物',
     desc: '土・泥・砂の中を掘り進みます。灰や亡骸を食べて土に変え、通った砂も土にします。土の中で少しずつ増えます。',
     tags: ['適温 -2〜45℃', '土を耕す', '灰・亡骸 → 土'] });
 const FISH = def('FISH', '魚', '生き物', K_POWDER, [255, 150, 45], 28,
-  { dens: 10, cond: 0.1, place: 0.05, cap: 250, icon: '🐟', kl: '生物',
-    desc: '水中を泳ぎ、ミミズ・アリ・種・植物を食べて増えます。水から出ると跳ねて、しばらくすると死にます。水中の爆発の衝撃波にも弱いです。',
-    tags: ['水中で生活', '適温 -3〜40℃', '衝撃波で死亡'] });
+  { dens: 10, cond: 0.1, econd: 0.35, place: 0.05, cap: 250, svg: 'fish', kl: '生物',
+    desc: '水中を泳ぎ、ミミズ・アリ・種・植物を食べて増えます。水から出ると跳ねて死にます。水中の衝撃波や漏電にも弱いです。',
+    tags: ['水中で生活', '適温 -3〜40℃', '衝撃波・感電で死亡'] });
 const BIRD = def('BIRD', '鳥', '生き物', K_POWDER, [95, 165, 255], 28,
-  { dens: 6, cond: 0.06, place: 0.03, cap: 120, icon: '🐦', kl: '生物',
-    desc: '空を飛び回り、地面に近づくと高度を上げます。風に流され、アリ・ミミズ・種を食べて増えます。火・熱・爆風に弱いです。',
+  { dens: 6, cond: 0.06, econd: 0.35, place: 0.03, cap: 120, svg: 'bird', kl: '生物',
+    desc: '空を飛び回り、地面に近づくと高度を上げます。風に流され、アリ・ミミズ・種を食べて増えます。火・熱・爆風・感電に弱いです。',
     tags: ['飛行', '適温 -30〜60℃', '風に流される', '衝撃 ±8 で死亡'] });
 const CORPSE = def('CORPSE', '亡骸', '生き物', K_POWDER, [120, 62, 62], 14,
-  { dens: 11, cond: 0.05, slide: 0.4, icon: '🦴',
+  { dens: 11, cond: 0.05, slide: 0.4, svg: 'bone',
     desc: '生き物が死ぬと残ります。しばらくすると土に還ります。アリやミミズの食べ物になり、250℃で燃えます。',
     tags: ['時間で土に', '発火 250℃'] });
 
 const NT = EL.length;
-const KIND = new Uint8Array(NT), DENS = new Float32Array(NT), COND = new Float32Array(NT);
+const KIND = new Uint8Array(NT), DENS = new Float32Array(NT), COND = new Float32Array(NT), ECOND = new Float32Array(NT);
 const SLIDE = new Float32Array(NT), FLOW = new Float32Array(NT), SPREAD = new Uint8Array(NT);
 const RISE = new Float32Array(NT), BLOCK = new Uint8Array(NT);
 const PLACEP = new Float32Array(NT), LIFECAP = new Uint16Array(NT);
 const ACIDR = new Float32Array(NT).fill(0.08);
 for (const e of EL) {
-  KIND[e.id] = e.kind; DENS[e.id] = e.dens; COND[e.id] = e.cond;
+  KIND[e.id] = e.kind; DENS[e.id] = e.dens; COND[e.id] = e.cond; ECOND[e.id] = e.econd;
   SLIDE[e.id] = e.slide; FLOW[e.id] = e.flow; SPREAD[e.id] = e.spread;
   RISE[e.id] = e.rise; BLOCK[e.id] = e.block ? 1 : 0;
   PLACEP[e.id] = e.place; LIFECAP[e.id] = e.cap;
 }
 [EMPTY, WALL, ACID, GLASS, BGLASS, WATER, SALTWATER, STEAM, SMOKE, FIRE, GAS,
- HEATER, COOLER, PUMP, VACUUM, SPOUT, DRAIN, LAVA].forEach(id => { ACIDR[id] = 0; });
+ HEATER, COOLER, PUMP, VACUUM, SPOUT, DRAIN, LAVA, INSULATOR].forEach(id => { ACIDR[id] = 0; });
 ACIDR[METAL] = 0.02;
+ACIDR[WIRE] = 0.03;
+ACIDR[COIL] = 0.02;
 ACIDR[STONE] = 0.03;
 
 const PW = new Float32Array(NT).fill(1);
@@ -820,7 +863,24 @@ const ICONS = {
   spinner: `<svg ${SVG_ATTR}><path d="M12 2v20"/><path d="M2 12h20"/><circle cx="12" cy="12" r="3"/></svg>`,
   pendulum: `<svg ${SVG_ATTR}><path d="M12 3v10"/><circle cx="12" cy="17" r="4"/><line x1="8" y1="3" x2="16" y2="3"/></svg>`,
   tnt: `<svg ${SVG_ATTR}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/><path d="M4 15h16"/></svg>`,
-  grab: `<svg ${SVG_ATTR}><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>`
+  grab: `<svg ${SVG_ATTR}><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg>`,
+  erase: `<svg ${SVG_ATTR}><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>`,
+  ignite: `<svg ${SVG_ATTR}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+  heat: `<svg ${SVG_ATTR}><path d="M12 9a4 4 0 0 0-2 7.5"/><path d="M12 3v2"/><path d="m6.6 18.4-1.4 1.4"/><path d="M20 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="M4 13H2"/><path d="M6.34 7.34 4.93 5.93"/></svg>`,
+  cool: `<svg ${SVG_ATTR}><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>`,
+  press: `<svg ${SVG_ATTR}><path d="m18 9-6-6-6 6"/><path d="M12 3v14"/><path d="M5 21h14"/></svg>`,
+  vac: `<svg ${SVG_ATTR}><path d="m6 15 6 6 6-6"/><path d="M12 3v18"/><path d="M5 3h14"/></svg>`,
+  wind: `<svg ${SVG_ATTR}><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>`,
+  zap: `<svg ${SVG_ATTR}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  ant: `<svg ${SVG_ATTR}><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>`,
+  worm: `<svg ${SVG_ATTR}><path d="M4 19c3 0 4-4 7-4s4 4 7 4 3-3 3-5-2-4-5-4-4-5-7-5-5 3-5 6"/></svg>`,
+  fish: `<svg ${SVG_ATTR}><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>`,
+  bird: `<svg ${SVG_ATTR}><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg>`,
+  bone: `<svg ${SVG_ATTR}><path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z"/></svg>`,
+  pause: `<svg class="ic-inline" ${SVG_ATTR}><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
+  play: `<svg class="ic-inline" ${SVG_ATTR}><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
+  volOn: `<svg class="ic-inline" ${SVG_ATTR}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+  volOff: `<svg class="ic-inline" ${SVG_ATTR}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>`
 };
 
 const RIGID_DEFS = [
@@ -829,9 +889,9 @@ const RIGID_DEFS = [
     desc: 'Box2Dの剛体木箱です。水より軽いため浮力を受け、傾きながら水面に浮かびます。300℃で発火し、燃え尽きると灰になります。',
     tags: ['密度 0.65', '水に浮く', '発火 300℃'] },
   { id: 'ball_metal', name: '鉄球', shape: 'circle', svg: ICONS.circle, color: [168, 180, 198],
-    density: 3.4, friction: 0.35, restitution: 0.35, cond: 0.28, meltTemp: 1538, hpMax: 500, sfx: 'metal',
-    desc: '重く頑丈な金属の球です。水に沈み、熱をよく伝えます。ヒーターで赤熱させて水に入れると沸騰します。',
-    tags: ['密度 3.4', '高熱伝導', '融点 1538℃'] },
+    density: 3.4, friction: 0.35, restitution: 0.35, cond: 0.28, econd: 0.96, meltTemp: 1538, hpMax: 500, sfx: 'metal',
+    desc: '重く頑丈な金属の球です。熱も電気もよく伝え、配線の隙間に入れると物理スイッチになります。',
+    tags: ['密度 3.4', '導体', '融点 1538℃'] },
   { id: 'ball_rubber', name: 'ゴム球', shape: 'circle', svg: ICONS.circle, color: [235, 76, 88],
     density: 0.72, friction: 0.8, restitution: 0.88, cond: 0.04, burnTemp: 260, hpMax: 130, sfx: 'rubber',
     desc: 'よく弾む高反発ゴムボールです。水に浮き、壁や床で軽快に跳ね返ります。260℃で燃えます。',
@@ -865,21 +925,22 @@ const RIGID_DEFS = [
     desc: '回転ジョイント（RevoluteJoint）で軸固定された羽根車です。水や砂や風を当てると回転し、粒子を跳ね飛ばします。',
     tags: ['回転ジョイント', '水流で回転', '発火 360℃'] },
   { id: 'pendulum_metal', name: '振り子', shape: 'pendulum', svg: ICONS.pendulum, color: [158, 172, 192],
-    density: 3.2, friction: 0.3, restitution: 0.4, cond: 0.25, meltTemp: 1538, hpMax: 500, sfx: 'metal',
-    desc: '鎖ジョイントで吊るされた鉄球の振り子です。ドラッグで引いて離すと大きな運動エネルギーで物を破壊します。',
-    tags: ['鎖ジョイント', '破壊球', '融点 1538℃'] }
+    density: 3.2, friction: 0.3, restitution: 0.4, cond: 0.25, econd: 0.96, meltTemp: 1538, hpMax: 500, sfx: 'metal',
+    desc: '鎖ジョイントで吊るされた鉄球の振り子です。金属製で電気を通し、揺れて電極に当たると接点になります。',
+    tags: ['鎖ジョイント', '導体', '融点 1538℃'] }
 ];
 const RIGID_MAP = Object.fromEntries(RIGID_DEFS.map(r => [r.id, r]));
 
 const TOOLS = [
   { id: 'grab', name: '剛体を掴む', svg: ICONS.grab, desc: 'Box2D剛体をつかんで動かし、投げ飛ばします。他のツール選択中でも Shift+左ドラッグ で掴めます。' },
-  { id: 'erase', name: '消しゴム', icon: '🧽', desc: 'ブラシの範囲にある粒子や剛体を消します。右ドラッグでも消せます。' },
-  { id: 'ignite', name: '点火', icon: '🔥', desc: '空いている場所に火をつけ、物を熱します。導火線やC4、TNT箱に火をつけるときに使います。' },
-  { id: 'heat', name: '加熱', icon: '♨️', desc: 'ブラシの範囲の温度を上げます。' },
-  { id: 'cool', name: '冷却', icon: '❄️', desc: 'ブラシの範囲の温度を下げます。' },
-  { id: 'press', name: '加圧', icon: '⏫', desc: 'ブラシの範囲の気圧を上げます。水面に使うと水が押し下げられ、つながった反対側の水位が上がります。' },
-  { id: 'vac', name: '減圧', icon: '⏬', desc: 'ブラシの範囲の気圧を下げます。水面に使うと水が吸い上げられます。' },
-  { id: 'wind', name: '風', icon: '💨', desc: 'ドラッグした方向に風を吹かせます。' }
+  { id: 'erase', name: '消しゴム', svg: ICONS.erase, desc: 'ブラシの範囲にある粒子や剛体を消します。右ドラッグでも消せます。' },
+  { id: 'ignite', name: '点火', svg: ICONS.ignite, desc: '空いている場所に火をつけ、物を熱します。導火線やC4、TNT箱に火をつけるときに使います。' },
+  { id: 'zap', name: '放電・雷', svg: ICONS.zap, desc: '高電圧の稲妻アークを落とします。導体に電気を流し、水や生き物を感電させ、爆薬や可燃物に点火します。' },
+  { id: 'heat', name: '加熱', svg: ICONS.heat, desc: 'ブラシの範囲の温度を上げます。' },
+  { id: 'cool', name: '冷却', svg: ICONS.cool, desc: 'ブラシの範囲の温度を下げます。' },
+  { id: 'press', name: '加圧', svg: ICONS.press, desc: 'ブラシの範囲の気圧を上げます。水面に使うと水が押し下げられ、つながった反対側の水位が上がります。' },
+  { id: 'vac', name: '減圧', svg: ICONS.vac, desc: 'ブラシの範囲の気圧を下げます。水面に使うと水が吸い上げられます。' },
+  { id: 'wind', name: '風', svg: ICONS.wind, desc: 'ドラッグした方向に風を吹かせます。' }
 ];
 
 /* ===================== 状態 ===================== */
@@ -888,6 +949,8 @@ const life = new Int16Array(N), shade = new Uint8Array(N), stamp = new Uint32Arr
 const aux = new Int8Array(N);
 const lvx = new Float32Array(N), lvy = new Float32Array(N);       // 液体の速度
 const hp = new Float32Array(N), hpOk = new Uint8Array(N);          // 水圧（全圧）
+let charge = new Float32Array(N), charge2 = new Float32Array(N);   // 電位・帯電量 (0..1)
+const arcs = [];                                                   // 高圧アーク放電リスト
 const comp = new Int32Array(N), hq = new Int32Array(N);
 const surfBuf = new Int32Array(N), surfHead = new Float32Array(N);
 let pv = new Float32Array(AN), vx = new Float32Array(AN), vy = new Float32Array(AN);
@@ -901,7 +964,8 @@ const EV = {
   freeze: 0, freezeX: 0, melt: 0, meltX: 0, crush: 0, crushX: 0, solid: 0, solidX: 0,
   powder: 0, powderX: 0, liquid: 0, liquidX: 0, flop: 0, flopX: 0,
   splash: 0, splashX: 0, jet: 0, jetX: 0,
-  rbHit: 0, rbHitX: 0, rbSfx: 0
+  rbHit: 0, rbHitX: 0, rbSfx: 0,
+  spark: 0, sparkX: 0, elecArc: 0
 };
 function resetEV() { for (const k in EV) EV[k] = 0; }
 
@@ -909,7 +973,8 @@ let frame = 1, particleCount = 0;
 const S = {
   brush: 4, shape: 0, replace: false, mode: 0, speed: 1,
   ambient: 22, heater: 800, cooler: -150, pump: 0.08,
-  air: true, rigid: true, paused: false
+  air: true, rigid: true, paused: false,
+  real: true, env: 0
 };
 let selected = { kind: 'el', id: WATER };
 
@@ -956,10 +1021,11 @@ function place(i, id) {
   shade[i] = (rnd() * 256) | 0;
   aux[i] = rnd() < 0.5 ? -1 : 1;
   lvx[i] = 0; lvy[i] = 0;
+  charge[i] = (id === BATTERY || id === TESLA) ? 1.0 : 0;
   stamp[i] = frame;
 }
-function setType(i, id) { type[i] = id; life[i] = initLife(id); lvx[i] = 0; lvy[i] = 0; stamp[i] = frame; }
-function clearCell(i) { type[i] = EMPTY; life[i] = 0; lvx[i] = 0; lvy[i] = 0; stamp[i] = frame; }
+function setType(i, id) { type[i] = id; life[i] = initLife(id); lvx[i] = 0; lvy[i] = 0; if (ECOND[id] <= 0) charge[i] = 0; stamp[i] = frame; }
+function clearCell(i) { type[i] = EMPTY; life[i] = 0; lvx[i] = 0; lvy[i] = 0; charge[i] = 0; stamp[i] = frame; }
 function swap(a, b) {
   let t = type[a]; type[a] = type[b]; type[b] = t;
   let f = temp[a]; temp[a] = temp[b]; temp[b] = f;
@@ -968,6 +1034,7 @@ function swap(a, b) {
   t = aux[a]; aux[a] = aux[b]; aux[b] = t;
   f = lvx[a]; lvx[a] = lvx[b]; lvx[b] = f;
   f = lvy[a]; lvy[a] = lvy[b]; lvy[b] = f;
+  f = charge[a]; charge[a] = charge[b]; charge[b] = f;
   stamp[a] = frame; stamp[b] = frame;
 }
 function ignite(i, base) {
@@ -1507,6 +1574,31 @@ function react(x, y, i, t) {
       if (T > 1538 && rnd() < 0.01) setType(i, LAVA);
       return true;
 
+    case WIRE:
+      if (T > 1085 && rnd() < 0.02) setType(i, LAVA);
+      return true;
+
+    case BATTERY:
+      if (T > 250 && rnd() < 0.06) { explode(x, y, i, ai, 2.5, 0); return true; }
+      return true;
+
+    case TESLA:
+      if (T > 1400 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case LAMP:
+      if (Math.abs(p) > 6 && rnd() < 0.25) { setType(i, BGLASS); EV.glass++; EV.glassX += x; return true; }
+      if (T > 1500 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case COIL:
+      if (T > 1600 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case INSULATOR:
+      if (T > 350 && rnd() < 0.04) { ignite(i, 60); return true; }
+      return true;
+
     case GLASS:
       if (Math.abs(p) > 5 && rnd() < 0.2) { setType(i, BGLASS); EV.glass++; EV.glassX += x; return true; }
       // 水圧による破損
@@ -1903,11 +1995,268 @@ function updateParticles() {
   }
 }
 
+/* ===================== 電気・アーク放電 ===================== */
+function buildArcSegs(segs, x0, y0, x1, y1, depth, disp, width) {
+  if (depth <= 0) {
+    segs.push(x0, y0, x1, y1, width);
+    return;
+  }
+  const dx = x1 - x0, dy = y1 - y0;
+  const len = Math.hypot(dx, dy);
+  const nx = len > 1e-4 ? -dy / len : 0;
+  const ny = len > 1e-4 ? dx / len : 0;
+  const off = (rnd() - 0.5) * 2 * disp;
+  const mx = (x0 + x1) * 0.5 + nx * off;
+  const my = (y0 + y1) * 0.5 + ny * off;
+  buildArcSegs(segs, x0, y0, mx, my, depth - 1, disp * 0.52, width);
+  buildArcSegs(segs, mx, my, x1, y1, depth - 1, disp * 0.52, width);
+  // 一定確率で枝分かれの副放電を生成
+  if (depth >= 2 && width > 0.7 && rnd() < 0.45) {
+    const ang = Math.atan2(dy, dx) + (rnd() < 0.5 ? 1 : -1) * (0.4 + rnd() * 0.55);
+    const blen = len * (0.28 + rnd() * 0.25);
+    const bx = mx + Math.cos(ang) * blen, by = my + Math.sin(ang) * blen;
+    buildArcSegs(segs, mx, my, bx, by, depth - 2, disp * 0.35, width * 0.52);
+  }
+}
+
+function spawnArc(x0, y0, x1, y1, power = 1.0) {
+  if (arcs.length >= 44) arcs.shift();
+  const dist = Math.hypot(x1 - x0, y1 - y0);
+  if (dist < 1.5) return;
+  const depth = dist > 20 ? 4 : 3;
+  const segs = [];
+  buildArcSegs(segs, x0, y0, x1, y1, depth, Math.min(8, dist * 0.24), 0.75 + 0.45 * Math.min(1.5, power));
+  const maxLife = 4 + ((rnd() * 3) | 0);
+  arcs.push({ x0, y0, x1, y1, segs, life: maxLife, maxLife, power });
+
+  // 着弾点への電荷注入・発熱・着火・起爆・衝撃波
+  const ix = Math.max(0, Math.min(W - 1, Math.round(x1)));
+  const iy = Math.max(0, Math.min(H - 1, Math.round(y1)));
+  const ai = (iy >> 2) * AW + (ix >> 2);
+  if (S.air) addP(ai, 0.7 * power);
+
+  for (let dy = -2; dy <= 2; dy++) {
+    const yy = iy + dy;
+    if (yy < 0 || yy >= H) continue;
+    for (let dx = -2; dx <= 2; dx++) {
+      if (dx * dx + dy * dy > 5) continue;
+      const xx = ix + dx;
+      if (xx < 0 || xx >= W) continue;
+      const j = yy * W + xx, tj = type[j];
+      if (tj === EMPTY) {
+        if (dx === 0 && dy === 0 && rnd() < 0.35) temp[j] = Math.min(3000, temp[j] + 180 * power);
+        continue;
+      }
+      if (ECOND[tj] > 0) charge[j] = Math.max(charge[j], Math.min(1.0, 0.92 * power));
+      if (tj !== WALL && tj !== HEATER && tj !== COOLER) {
+        temp[j] = Math.min(3500, temp[j] + 160 * power);
+      }
+      if (tj === GUNPOWDER) explode(xx, yy, j, (yy >> 2) * AW + (xx >> 2), 1.5, 0);
+      else if (tj === NITRO) explode(xx, yy, j, (yy >> 2) * AW + (xx >> 2), 4, 1);
+      else if (tj === C4) explode(xx, yy, j, (yy >> 2) * AW + (xx >> 2), 10, 2);
+      else if ((tj === WOOD || tj === PLANT || tj === OIL || tj === GAS) && rnd() < 0.45) {
+        ignite(j, 35);
+        EV.ign += 0.3; EV.ignX += xx * 0.3;
+      } else if (tj === ANT || tj === WORM || tj === FISH || tj === BIRD) {
+        die(j, Math.max(temp[j], 95));
+      }
+    }
+  }
+
+  // 着弾点付近のBox2D剛体への作用
+  if (S.rigid && b2World) {
+    const wx = x1 / PPM, wy = y1 / PPM, rm = 3.5 / PPM;
+    b2World.queryAABB(planck.AABB(planck.Vec2(wx - rm, wy - rm), planck.Vec2(wx + rm, wy + rm)), f => {
+      const b = f.getBody();
+      const ud = b.getUserData();
+      if (ud && ud.def && !ud.isLink) {
+        if (ud.def.econd > 0) ud.charge = Math.max(ud.charge, 1.0);
+        ud.temp = Math.min(3000, ud.temp + 90 * power);
+        if (ud.def.id === 'box_tnt') ud.detonate = true;
+        if (ud.def.burnTemp && ud.temp >= ud.def.burnTemp) ud.burning = true;
+      }
+      return true;
+    });
+  }
+
+  EV.spark += power;
+  EV.sparkX += ix * power;
+  EV.elecArc += 1;
+}
+
+function findArcTarget(ox, oy, maxR, minR, skipTesla) {
+  let bestX = -1, bestY = -1, bestScore = 1e9;
+  const rays = 16;
+  const a0 = rnd() * Math.PI * 2;
+  for (let r = 0; r < rays; r++) {
+    const ang = a0 + (r / rays) * Math.PI * 2 + (rnd() - 0.5) * 0.25;
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    for (let d = minR; d <= maxR; d += 1.5) {
+      const x = Math.round(ox + ca * d), y = Math.round(oy + sa * d);
+      if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) break;
+      const t = type[y * W + x];
+      if (t === EMPTY) continue;
+      if (t === INSULATOR || t === WALL || t === GLASS) break; // 絶縁壁は貫通しない
+      if (skipTesla && t === TESLA) continue;
+      const prio = ECOND[t] > 0.3 ? 0.55 : ECOND[t] > 0 ? 0.85 : 1.4;
+      const score = d * prio;
+      if (score < bestScore) { bestScore = score; bestX = x + 0.5; bestY = y + 0.5; }
+      break;
+    }
+  }
+  // Box2Dの金属剛体・TNTもターゲット候補にする
+  if (S.rigid && b2Bodies.length > 0) {
+    for (let k = 0; k < b2Bodies.length; k++) {
+      const b = b2Bodies[k], ud = b.getUserData();
+      if (!ud || !ud.def) continue;
+      if (ud.def.econd > 0 || ud.def.id === 'box_tnt') {
+        const p = b.getPosition();
+        const bx = p.x * PPM, by = p.y * PPM;
+        const d = Math.hypot(bx - ox, by - oy);
+        if (d >= minR && d <= maxR) {
+          const score = d * 0.5;
+          if (score < bestScore) { bestScore = score; bestX = bx; bestY = by; }
+        }
+      }
+    }
+  }
+  return bestX >= 0 ? { x: bestX, y: bestY } : null;
+}
+
+function updateElectricity() {
+  for (let k = arcs.length - 1; k >= 0; k--) {
+    if (--arcs[k].life <= 0) arcs.splice(k, 1);
+  }
+
+  let qh = 0, qt = 0;
+  let teslaArcs = 0;
+
+  // パス1: 減衰・電源供給・テスラ放電・BFSシード収集
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const i = row + x, t = type[i];
+      if (t === BATTERY) {
+        charge[i] = 1.0;
+        hq[qt++] = i;
+      } else if (t === TESLA) {
+        charge[i] = 1.0;
+        hq[qt++] = i;
+        if (teslaArcs < 3 && rnd() < 0.0085) {
+          const hasAir = (y > 0 && type[i - W] === EMPTY) || (x > 0 && type[i - 1] === EMPTY) ||
+                         (x < W - 1 && type[i + 1] === EMPTY) || (y < H - 1 && type[i + W] === EMPTY);
+          if (hasAir) {
+            const tgt = findArcTarget(x + 0.5, y + 0.5, 34, 5, true);
+            if (tgt) {
+              spawnArc(x + 0.5, y + 0.5, tgt.x, tgt.y, 1.0);
+              teslaArcs++;
+            } else if (rnd() < 0.25) {
+              const ang = rnd() * Math.PI * 2, d = 7 + rnd() * 10;
+              const tx = Math.max(2, Math.min(W - 3, x + Math.cos(ang) * d));
+              const ty = Math.max(2, Math.min(H - 3, y + Math.sin(ang) * d));
+              spawnArc(x + 0.5, y + 0.5, tx, ty, 0.55);
+              teslaArcs++;
+            }
+          }
+        }
+      } else {
+        const c = charge[i];
+        if (c > 0) {
+          if (ECOND[t] > 0) {
+            const nc = c * (t === LAMP ? 0.82 : 0.62);
+            charge[i] = nc < 0.015 ? 0 : nc;
+            if (charge[i] > 0.14) hq[qt++] = i;
+          } else {
+            charge[i] = 0;
+          }
+        }
+      }
+    }
+  }
+
+  if (qt === 0) return;
+
+  // パス2: BFSによる導体ネットワーク全体の瞬時電位伝搬
+  while (qh < qt) {
+    const i = hq[qh++];
+    const c = charge[i];
+    if (c <= 0.05) continue;
+    const t = type[i];
+    if (ECOND[t] <= 0) continue;
+    const x = i % W, y = (i / W) | 0;
+
+    const baseAtt = (t === WIRE || t === BATTERY || t === TESLA) ? 0.997
+                  : (t === METAL || t === LAMP || t === COIL) ? 0.992
+                  : (t === SALTWATER || t === ACID) ? 0.965
+                  : (t === WATER) ? 0.88
+                  : 0.91;
+
+    for (let k = 0; k < 8; k++) {
+      const nx = x + NX[k], ny = y + NY[k];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx;
+      const ec2 = ECOND[type[j]];
+      if (ec2 <= 0) continue;
+      const att = baseAtt * (ec2 >= 0.85 ? 1.0 : (0.78 + ec2 * 0.22));
+      const nc = c * att;
+      if (nc > charge[j] + 0.012) {
+        charge[j] = nc;
+        if (qt < N) hq[qt++] = j;
+      }
+    }
+  }
+
+  // パス3: 電流による物理作用（ジュール発熱・電気分解・起爆・感電）
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const i = row + x;
+      const c = charge[i];
+      if (c < 0.14) continue;
+      const t = type[i];
+      if (t === COIL) {
+        temp[i] = Math.min(1250, temp[i] + c * 15);
+      } else if (t === LAMP) {
+        if (temp[i] < 65) temp[i] += c * 0.6;
+      } else if (t === WIRE || t === METAL) {
+        if (c > 0.88 && temp[i] < 95) temp[i] += 0.15;
+      } else if (t === WATER || t === SALTWATER) {
+        if (c > 0.26) {
+          const kSalt = t === SALTWATER ? 2.2 : 1.0;
+          temp[i] = Math.min(150, temp[i] + c * 0.45 * kSalt);
+          // 電気分解: 可燃ガス（水素・酸素）と蒸気の気泡を生成
+          if (rnd() < 0.004 * c * kSalt) {
+            const ux = x + gUX, uy = y + gUY;
+            if (inb(ux, uy)) {
+              const u = uy * W + ux;
+              if (type[u] === EMPTY || type[u] === WATER || type[u] === SALTWATER) {
+                if (type[u] === EMPTY) place(u, rnd() < 0.68 ? GAS : STEAM);
+                else setType(i, rnd() < 0.68 ? GAS : STEAM);
+                EV.spark += 0.05; EV.sparkX += x * 0.05;
+              }
+            }
+          }
+        }
+      } else if (t === GUNPOWDER && c > 0.24) {
+        explode(x, y, i, (y >> 2) * AW + (x >> 2), 1.5, 0);
+      } else if (t === NITRO && c > 0.22) {
+        explode(x, y, i, (y >> 2) * AW + (x >> 2), 4, 1);
+      } else if (t === C4 && c > 0.22) {
+        explode(x, y, i, (y >> 2) * AW + (x >> 2), 10, 2);
+      } else if ((t === FISH || t === ANT || t === WORM || t === BIRD) && c > 0.28) {
+        die(i, Math.max(temp[i], 85));
+        EV.spark += 0.35; EV.sparkX += x * 0.35;
+      }
+    }
+  }
+}
+
 function step() {
   frame++;
   updateHeat();
   if (S.air) updateAir();
   updateHydro();
+  updateElectricity();
   updateParticles();
   if (S.rigid && typeof b2Step === 'function') b2Step();
 }
@@ -1930,7 +2279,7 @@ let b2WM = null;
 
 function b2Init() {
   if (typeof planck === 'undefined') {
-    toast('⚠ Box2Dライブラリ (Planck.js) の読み込みに失敗しました');
+    toast('Box2Dライブラリ (Planck.js) の読み込みに失敗しました');
     return;
   }
   const pl = planck;
@@ -2137,6 +2486,7 @@ function b2Spawn(defId, gx, gy, sizeCells, vxMs = 0, vyMs = 0, angle = 0) {
     temp: def.t0 !== undefined ? def.t0 : S.ambient,
     hp: def.hpMax,
     hpMax: def.hpMax,
+    charge: 0,
     burning: false,
     shatter: false,
     detonate: false,
@@ -2321,7 +2671,8 @@ function b2CoupleBody(body, isLink) {
   }
 
   const pl = planck;
-  let fireHits = 0, acidHits = 0, lavaHits = 0;
+  let fireHits = 0, acidHits = 0, lavaHits = 0, maxElec = 0;
+  const elecTouch = (!isLink && def.econd > 0) ? [] : null;
 
   for (let f = body.getFixtureList(); f; f = f.getNext()) {
     const sh = f.getShape();
@@ -2341,10 +2692,10 @@ function b2CoupleBody(body, isLink) {
       }
     }
 
-    const gx0 = Math.max(0, Math.floor(minX * PPM) - 1);
-    const gx1 = Math.min(W - 1, Math.ceil(maxX * PPM) + 1);
-    const gy0 = Math.max(0, Math.floor(minY * PPM) - 1);
-    const gy1 = Math.min(H - 1, Math.ceil(maxY * PPM) + 1);
+    const gx0 = Math.max(0, Math.floor(minX * PPM) - 2);
+    const gx1 = Math.min(W - 1, Math.ceil(maxX * PPM) + 2);
+    const gy0 = Math.max(0, Math.floor(minY * PPM) - 2);
+    const gy1 = Math.min(H - 1, Math.ceil(maxY * PPM) + 2);
 
     for (let gy = gy0; gy <= gy1; gy++) {
       const wy = (gy + 0.5) / PPM;
@@ -2358,16 +2709,26 @@ function b2CoupleBody(body, isLink) {
         const inside = b2PointInFixture(f, lx, ly, 0.015);
         const i = row + gx, t = type[i], kind = KIND[t];
         if (!inside) {
-          // 固体・火との接触面での熱伝導
-          if (!isLink && (kind === K_SOLID || t === FIRE) && b2PointInFixture(f, lx, ly, 0.11)) {
-            if (def.id === 'box_ice' && ud.temp < 0) temp[i] += (-10 - temp[i]) * 0.08;
-            const kContact = Math.min(0.28, Math.min(def.cond, COND[t]) * 2.2 + 0.02);
-            const dT = (temp[i] - ud.temp) * kContact;
-            temp[i] -= dT * 0.25;
-            ud.temp += dT / Math.max(3, areaCells * def.density * 0.4);
-            if (t === FIRE) fireHits++;
+          // 固体・火との接触面での熱伝導と電気伝導
+          if (!isLink && b2PointInFixture(f, lx, ly, 0.22)) {
+            if ((kind === K_SOLID || t === FIRE) && b2PointInFixture(f, lx, ly, 0.12)) {
+              if (def.id === 'box_ice' && ud.temp < 0) temp[i] += (-10 - temp[i]) * 0.08;
+              const kContact = Math.min(0.28, Math.min(def.cond, COND[t]) * 2.2 + 0.02);
+              const dT = (temp[i] - ud.temp) * kContact;
+              temp[i] -= dT * 0.25;
+              ud.temp += dT / Math.max(3, areaCells * def.density * 0.4);
+              if (t === FIRE) fireHits++;
+            }
+            if (ECOND[t] > 0) {
+              if (charge[i] > maxElec) maxElec = charge[i];
+              if (elecTouch) elecTouch.push(i);
+            }
           }
           continue;
+        }
+        if (!isLink && ECOND[t] > 0) {
+          if (charge[i] > maxElec) maxElec = charge[i];
+          if (elecTouch) elecTouch.push(i);
         }
 
         // 熱交換
@@ -2437,6 +2798,19 @@ function b2CoupleBody(body, isLink) {
   }
 
   if (!isLink) {
+    if (def.econd > 0) {
+      ud.charge = Math.max(ud.charge * 0.84, maxElec);
+      if (ud.charge < 0.02) ud.charge = 0;
+      if (ud.charge > 0.12 && elecTouch) {
+        const outC = Math.max(ud.charge * 0.985, 0.25);
+        for (let k = 0; k < elecTouch.length; k++) {
+          const ci = elecTouch[k];
+          if (outC > charge[ci]) charge[ci] = outC;
+        }
+      }
+    } else if (def.id === 'box_tnt' && maxElec > 0.25) {
+      ud.detonate = true;
+    }
     if (fireHits > 0 && def.burnTemp && ud.temp >= def.burnTemp) ud.burning = true;
     if (fireHits > 0 && def.id === 'box_tnt') ud.detonate = true;
     if (lavaHits > 0 && def.burnTemp) ud.burning = true;
@@ -3085,6 +3459,15 @@ const SFX = (() => {
     L.fuse = persistentBus(0.3);
     L.bird = persistentBus(0.35);
     L.flop = persistentBus(0.2);
+    L.spark = persistentBus(0.22);
+
+    L.elec = persistentBus(0.10);
+    L.elecLvl = level();
+    const eo = ctx.createOscillator();
+    eo.type = 'sawtooth';
+    eo.frequency.value = 120;
+    chain(eo, filt('bandpass', 1800, 3.2), L.elecLvl, L.elec.in);
+    eo.start();
 
     L.hum = persistentBus(0.05);
     L.humLvl = level();
@@ -3373,6 +3756,29 @@ const SFX = (() => {
     if (st.heat > 0) set(L.hum.pan, panX(st.heatX), 0.5);
     set(L.motorLvl.gain, dev && st.pump > 0 ? 0.1 + Math.min(0.12, Math.sqrt(st.pump) / 120) : 0, 0.3);
     if (st.pump > 0) set(L.motor.pan, panX(st.pumpX), 0.5);
+    set(L.elecLvl.gain, dev && st.tesla > 0 ? 0.025 + Math.min(0.06, Math.sqrt(st.tesla) / 180) : 0, 0.2);
+    if (st.tesla > 0) set(L.elec.pan, panX(st.teslaX), 0.4);
+
+    // 電気スパーク・アーク放電音
+    if (amb && ev.spark > 0) {
+      set(L.spark.pan, panX(ev.sparkX / ev.spark), 0.04);
+      const n = Math.min(4, Math.max(1, Math.ceil(ev.elecArc || Math.sqrt(ev.spark))));
+      for (let k = 0; k < n; k++) {
+        const t = at();
+        const big = ev.elecArc > 0;
+        grain(L.spark.in, t, white, 'bandpass', 2600 + rnd() * 4400, 1.4 + rnd() * 2,
+          big ? 0.015 + rnd() * 0.028 : 0.005 + rnd() * 0.012,
+          big ? Math.min(0.34, 0.12 + ev.spark * 0.06) : Math.min(0.16, 0.04 + ev.spark * 0.04));
+        if (big) {
+          const o = ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(110 + rnd() * 90, t);
+          o.frequency.exponentialRampToValueAtTime(55, t + 0.05);
+          chain(o, filt('bandpass', 1400 + rnd() * 1200, 2.5), gainEnv(t, 0.001, 0.11, 0.045), L.spark.in);
+          o.start(t); o.stop(t + 0.065);
+        }
+      }
+    }
   }
 
   function ui(kind) {
@@ -3486,65 +3892,2417 @@ for (let k = 0; k < TLEN; k++) {
 
 let cursorColor = 'rgba(255,255,255,0.7)';
 
-function render() {
-  const mode = S.mode;
-  for (let y = 0; y < H; y++) {
-    const row = y * W, arow = (y >> 2) * AW;
-    for (let x = 0; x < W; x++) {
-      const i = row + x, t = type[i];
-      if (mode === 1) {
-        let k = (temp[i] - TMIN) | 0;
-        if (k < 0) k = 0; else if (k >= TLEN) k = TLEN - 1;
-        buf32[i] = t === EMPTY ? TLUTD[k] : TLUT[k];
-        continue;
+/* ===================== WebGL2 物理ベース描画エンジン ===================== */
+const GLR = (() => {
+  const glCanvas = $('glView');
+  let gl = null, ready = false, hasFloatFBO = false, hdrScale = 1.0, lastErr = '';
+  let rw = 960, rh = 640;
+
+  let quadVao = null, entVao = null, entVbo = null;
+  const ENT_FLOATS = 14;
+  let entBuf = new Float32Array(4096 * ENT_FLOATS);
+  let entVertCount = 0;
+
+  let arcVao = null, arcVbo = null;
+  const ARC_FLOATS = 5;
+  let arcBuf = new Float32Array(4096 * ARC_FLOATS);
+  let arcVertCount = 0;
+
+  let texCell = null, texPhys = null, texAir = null;
+  const cellBytes = new Uint8Array(N * 4);
+  const physFloats = new Float32Array(N * 4);
+  const airFloats = new Float32Array(AN * 4);
+
+  let fboEnt = null, texEntCol = null, texEntMat = null;
+  let fboLightA = null, fboLightB = null;
+  let fboOpaque = null, fboScene = null;
+  let fboBloomA = null, fboBloomB = null;
+
+  let progEnt = null, progArc = null, progLightSeed = null, progLightProp = null;
+  let progOpaque = null, progScene = null, progBloomPre = null, progBloomBlur = null, progFinal = null;
+
+  const GLSL_IDS = `
+    const int T_EMPTY = ${EMPTY};
+    const int T_WALL = ${WALL};
+    const int T_STONE = ${STONE};
+    const int T_METAL = ${METAL};
+    const int T_GLASS = ${GLASS};
+    const int T_WOOD = ${WOOD};
+    const int T_PLANT = ${PLANT};
+    const int T_ICE = ${ICE};
+    const int T_HEATER = ${HEATER};
+    const int T_COOLER = ${COOLER};
+    const int T_PUMP = ${PUMP};
+    const int T_VACUUM = ${VACUUM};
+    const int T_SPOUT = ${SPOUT};
+    const int T_DRAIN = ${DRAIN};
+    const int T_WIRE = ${WIRE};
+    const int T_BATTERY = ${BATTERY};
+    const int T_TESLA = ${TESLA};
+    const int T_LAMP = ${LAMP};
+    const int T_COIL = ${COIL};
+    const int T_INSULATOR = ${INSULATOR};
+    const int T_SAND = ${SAND};
+    const int T_SOIL = ${SOIL};
+    const int T_MUD = ${MUD};
+    const int T_SALT = ${SALT};
+    const int T_SNOW = ${SNOW};
+    const int T_SEED = ${SEED};
+    const int T_ASH = ${ASH};
+    const int T_BGLASS = ${BGLASS};
+    const int T_WATER = ${WATER};
+    const int T_SALTWATER = ${SALTWATER};
+    const int T_OIL = ${OIL};
+    const int T_ACID = ${ACID};
+    const int T_LAVA = ${LAVA};
+    const int T_LN2 = ${LN2};
+    const int T_STEAM = ${STEAM};
+    const int T_SMOKE = ${SMOKE};
+    const int T_GAS = ${GAS};
+    const int T_FIRE = ${FIRE};
+    const int T_GUNPOWDER = ${GUNPOWDER};
+    const int T_NITRO = ${NITRO};
+    const int T_C4 = ${C4};
+    const int T_ANT = ${ANT};
+    const int T_WORM = ${WORM};
+    const int T_FISH = ${FISH};
+    const int T_BIRD = ${BIRD};
+    const int T_CORPSE = ${CORPSE};
+  `;
+
+  const GLSL_NOISE = `
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+    vec2 hash22(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.xx + p3.yz) * p3.zy);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      float a = hash12(i);
+      float b = hash12(i + vec2(1.0, 0.0));
+      float c = hash12(i + vec2(0.0, 1.0));
+      float d = hash12(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+    }
+    float fbm(vec2 p) {
+      float v = 0.0, a = 0.5;
+      mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+      for (int i = 0; i < 4; i++) {
+        v += a * vnoise(p);
+        p = rot * p * 2.03 + vec2(17.1, 31.7);
+        a *= 0.5;
       }
-      let r, g, b;
-      if (t === EMPTY) { r = 12; g = 12; b = 18; }
-      else if (t === FIRE) {
-        const f = Math.min(1, life[i] / 50);
-        r = 255; g = 60 + 170 * f * (0.6 + 0.4 * shade[i] / 255); b = 40 * f;
-      } else {
-        const li = (t << 8) | shade[i];
-        r = CR[li]; g = CG[li]; b = CB[li];
-        const T = temp[i];
-        if (t === LAVA) {
-          let h = (T - 900) / 700;
-          h = h < 0 ? 0 : h > 1 ? 1 : h;
-          const n = (shade[i] - 128) * 0.25;
-          r = 170 + 85 * h; g = 25 + 140 * h + n; b = 10 + 30 * h * h;
-        } else if (t === SMOKE) {
-          const f = Math.min(1, life[i] / 60);
-          r = 12 + (r - 12) * f; g = 12 + (g - 12) * f; b = 18 + (b - 18) * f;
-        } else if (t === FISH && shade[i] > 200) {
-          r = 200; g = 210; b = 225;
-        } else if ((t === WATER || t === SALTWATER) && (lvx[i] !== 0 || lvy[i] !== 0)) {
-          // 勢いのある水は空気を含んで白く泡立つ
-          const f = Math.min(0.45, Math.hypot(lvx[i], lvy[i]) * 0.07);
-          r += (235 - r) * f; g += (245 - g) * f; b += (255 - b) * f;
-        } else if (T > 450 && KIND[t] !== K_GAS) {
-          const gl = Math.min(1, (T - 450) / 1300);
-          r = r + (255 - r) * gl; g = g + (95 - g) * gl; b = b * (1 - gl);
+      return v;
+    }
+    // 結晶・石割れ目・水コースティクス用Worley距離
+    vec2 worley(vec2 p) {
+      vec2 n = floor(p), f = fract(p);
+      float d1 = 8.0, d2 = 8.0;
+      for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+          vec2 g = vec2(float(i), float(j));
+          vec2 o = hash22(n + g);
+          vec2 r = g + o - f;
+          float d = dot(r, r);
+          if (d < d1) { d2 = d1; d1 = d; }
+          else if (d < d2) { d2 = d; }
         }
       }
-      if (mode === 2) {
-        let p = pv[arow + (x >> 2)];
-        if (hpOk[i] && KIND[t] === K_LIQUID) p = hp[i];
-        r *= 0.5; g *= 0.5; b *= 0.5;
-        if (p > 0) { r += p * 14; g += p * 3; } else { b += -p * 14; g += -p * 5; }
-      } else if (mode === 3) {
-        const a = arow + (x >> 2);
-        const m = Math.abs(vx[a]) + Math.abs(vy[a]);
-        r *= 0.5; g = g * 0.5 + m * 25; b *= 0.5;
+      return vec2(sqrt(d1), sqrt(d2));
+    }
+    // 黒体放射近似（温度℃ -> 線形HDR発光色）
+    vec3 blackbody(float tempC) {
+      if (tempC < 400.0) return vec3(0.0);
+      float t = clamp((tempC - 400.0) / 2200.0, 0.0, 1.4);
+      float intensity = pow(t, 2.2) * 5.2;
+      vec3 col = vec3(
+        1.0,
+        clamp(0.06 + 0.78 * pow(clamp(t * 1.15, 0.0, 1.2), 1.25), 0.0, 1.15),
+        clamp(pow(max(0.0, t - 0.32) * 1.35, 2.1), 0.0, 1.25)
+      );
+      return col * intensity;
+    }
+    float decodeCharge(float a) {
+      return floor(floor(a * 255.0 + 0.5) * 0.5) / 127.0;
+    }
+  `;
+
+  const GLSL_MAT_CLASS = `
+    bool isLiquidType(int t) {
+      return t == T_WATER || t == T_SALTWATER || t == T_OIL || t == T_ACID || t == T_LAVA || t == T_LN2 || t == T_NITRO;
+    }
+    bool isGasType(int t) {
+      return t == T_STEAM || t == T_SMOKE || t == T_GAS || t == T_FIRE;
+    }
+    bool isRefractSolid(int t) {
+      return t == T_GLASS || t == T_BGLASS || t == T_ICE;
+    }
+    bool isOpaqueMatter(int t) {
+      return t != T_EMPTY && !isLiquidType(t) && !isGasType(t) && !isRefractSolid(t);
+    }
+    bool isMachined(int t) {
+      return t == T_WALL || t == T_METAL || t == T_GLASS || t == T_HEATER || t == T_COOLER ||
+             t == T_PUMP || t == T_VACUUM || t == T_SPOUT || t == T_DRAIN || t == T_C4 ||
+             t == T_WIRE || t == T_BATTERY || t == T_TESLA || t == T_LAMP || t == T_COIL || t == T_INSULATOR;
+    }
+    bool isPowderType(int t) {
+      return t == T_SAND || t == T_SOIL || t == T_MUD || t == T_SALT || t == T_SNOW ||
+             t == T_SEED || t == T_ASH || t == T_BGLASS || t == T_GUNPOWDER;
+    }
+  `;
+
+  const VS_QUAD = `#version 300 es
+    layout(location = 0) in vec2 aPos;
+    out vec2 vFboUv;
+    out vec2 vSimUv;
+    void main() {
+      vFboUv = aPos * 0.5 + 0.5;
+      vSimUv = vec2(vFboUv.x, 1.0 - vFboUv.y);
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const VS_ENT = `#version 300 es
+    layout(location = 0) in vec2 aWorldPos;
+    layout(location = 1) in vec2 aLocalPos;
+    layout(location = 2) in vec2 aHalfExt;
+    layout(location = 3) in vec4 aParams0;
+    layout(location = 4) in vec4 aParams1;
+    uniform vec2 uGridSize;
+    out vec2 vLocal;
+    out vec2 vWorld;
+    out vec2 vExt;
+    flat out int vShape;
+    out float vAngle;
+    flat out int vMat;
+    out float vTemp;
+    out vec3 vBaseCol;
+    out float vSeed;
+    out float vBurn;
+    void main() {
+      vWorld = aWorldPos;
+      vLocal = aLocalPos;
+      vExt = aHalfExt;
+      vShape = int(round(aParams0.x));
+      vAngle = aParams0.y;
+      vMat = int(round(aParams0.z));
+      vTemp = aParams0.w;
+      vBaseCol = aParams1.rgb;
+      vBurn = floor(aParams1.a);
+      vSeed = fract(aParams1.a);
+      vec2 ndc = vec2((aWorldPos.x / uGridSize.x) * 2.0 - 1.0, 1.0 - (aWorldPos.y / uGridSize.y) * 2.0);
+      gl_Position = vec4(ndc, 0.0, 1.0);
+    }
+  `;
+
+  // Box2D剛体および生物の高精細Gバッファ描画
+  const FS_ENT = `#version 300 es
+    precision highp float;
+    precision highp int;
+    in vec2 vLocal;
+    in vec2 vWorld;
+    in vec2 vExt;
+    flat in int vShape;
+    in float vAngle;
+    flat in int vMat;
+    in float vTemp;
+    in vec3 vBaseCol;
+    in float vSeed;
+    in float vBurn;
+    uniform float uTime;
+    uniform float uPxCell;
+    layout(location = 0) out vec4 oCol;
+    layout(location = 1) out vec4 oMat;
+
+    ${GLSL_NOISE}
+
+    vec2 rot2(vec2 v, float a) {
+      float c = cos(a), s = sin(a);
+      return vec2(c * v.x - s * v.y, s * v.x + c * v.y);
+    }
+
+    // TNTステンシル文字判定
+    float tntText(vec2 p) {
+      if (abs(p.y) > 0.62 || abs(p.x) > 0.84) return 0.0;
+      float y = p.y;
+      if (p.x > -0.80 && p.x < -0.32) {
+        float cx = (p.x + 0.56) / 0.24;
+        if (y < -0.34 || abs(cx) < 0.28) return 1.0;
       }
-      const R = r > 255 ? 255 : r < 0 ? 0 : r | 0;
-      const G = g > 255 ? 255 : g < 0 ? 0 : g | 0;
-      const B = b > 255 ? 255 : b < 0 ? 0 : b | 0;
-      buf32[i] = 0xff000000 | (B << 16) | (G << 8) | R;
+      if (p.x > -0.24 && p.x < 0.24) {
+        float cx = p.x / 0.24;
+        float diag = cx - y * 0.95;
+        if (abs(cx) > 0.58 || abs(diag) < 0.28) return 1.0;
+      }
+      if (p.x > 0.32 && p.x < 0.80) {
+        float cx = (p.x - 0.56) / 0.24;
+        if (y < -0.34 || abs(cx) < 0.28) return 1.0;
+      }
+      return 0.0;
+    }
+
+    void main() {
+      float aa = max(0.06, uPxCell * 1.15);
+      float sdf = 1.0;
+      vec3 lNorm = vec3(0.0, 0.0, 1.0);
+      vec3 alb = pow(vBaseCol, vec3(2.2));
+      int matOut = vMat;
+
+      if (vShape == 0) {
+        // 球体（鉄球・ゴム球・ピン）
+        float r = max(0.2, vExt.x);
+        float d = length(vLocal);
+        sdf = d - r;
+        vec2 u = vLocal / r;
+        float r2 = clamp(dot(u, u), 0.0, 0.995);
+        lNorm = normalize(vec3(u, sqrt(1.0 - r2)));
+
+        if (vMat == 2) {
+          float brush = vnoise(vec2(u.y * 28.0 + vSeed * 40.0, u.x * 5.0));
+          float pit = fbm(u * 14.0 + vSeed * 25.0);
+          alb = mix(vec3(0.36, 0.39, 0.44), vec3(0.56, 0.60, 0.66), brush * 0.65 + pit * 0.35);
+          lNorm = normalize(lNorm + vec3((pit - 0.5) * 0.12, (brush - 0.5) * 0.16, 0.0));
+        } else if (vMat == 3) {
+          float dimple = vnoise(u * 26.0 + vSeed * 19.0);
+          float seam = exp(-abs(u.y + 0.15 * sin(u.x * 2.8)) * 28.0);
+          alb = alb * (0.86 + 0.24 * dimple) * (1.0 - 0.18 * seam);
+          lNorm = normalize(lNorm + vec3((dimple - 0.5) * 0.12, seam * 0.18 + (dimple - 0.5) * 0.12, 0.0));
+        }
+      } else if (vShape == 1 || vShape == 3 || vShape == 4) {
+        // 矩形・木箱・TNT箱・氷・ガラス・石ブロック
+        vec2 he = max(vec2(0.15), vExt);
+        float rad = min(0.28, min(he.x, he.y) * 0.16);
+        vec2 q = abs(vLocal) - (he - rad);
+        sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad;
+        float edgeIn = clamp(-sdf / max(0.35, min(he.x, he.y) * 0.28), 0.0, 1.0);
+        vec2 bDir = sign(vLocal) * smoothstep(he - max(0.45, rad * 2.2), he, abs(vLocal));
+        lNorm = normalize(vec3(bDir * (1.0 - edgeIn * 0.65) * 0.85, 0.55 + 0.45 * edgeIn));
+
+        if (vMat == 1 || vShape == 4) {
+          vec2 wp = vLocal + vSeed * 37.0;
+          float grain = sin(wp.y * 5.5 + fbm(vec2(wp.x * 0.7, wp.y * 1.8)) * 4.5) * 0.5 + 0.5;
+          float fine = vnoise(vec2(wp.x * 3.5, wp.y * 18.0));
+          alb = mix(alb * 0.66, alb * 1.24, grain * 0.65 + fine * 0.35);
+          if (vShape == 4 && min(he.x, he.y) > 2.2) {
+            float border = min(he.x, he.y) * 0.22;
+            bool inFrame = (abs(vLocal.x) > he.x - border) || (abs(vLocal.y) > he.y - border);
+            float diag = abs((vLocal.x / he.x) - (vLocal.y / he.y)) * min(he.x, he.y);
+            bool inBrace = !inFrame && diag < border * 0.72;
+            float plankSeam = smoothstep(0.12, 0.0, abs(fract(vLocal.y / max(1.2, he.y * 0.66) + 0.5) - 0.5) * max(1.2, he.y * 0.66));
+            if (inFrame || inBrace) {
+              alb *= 1.12;
+              lNorm = normalize(lNorm + vec3(0.0, 0.0, 0.25));
+            } else {
+              alb *= (0.86 - 0.28 * plankSeam);
+              lNorm.y += plankSeam * 0.35;
+            }
+            vec2 cDist = abs(vLocal) - (he - border * 0.5);
+            if (length(cDist) < 0.28) {
+              alb = vec3(0.18, 0.19, 0.22);
+              matOut = 2;
+            }
+          }
+          lNorm = normalize(lNorm + vec3(0.0, (grain - 0.5) * 0.22, 0.0));
+          if (vBurn > 0.5 || vTemp > 230.0) {
+            float ch = clamp((vTemp - 220.0) / 260.0 + vBurn * 0.55, 0.0, 0.92);
+            alb = mix(alb, vec3(0.025, 0.022, 0.020), ch);
+          }
+        } else if (vShape == 3) {
+          vec2 wp = vLocal + vSeed * 21.0;
+          float grain = vnoise(vec2(wp.x * 2.5, wp.y * 14.0));
+          float slat = smoothstep(0.11, 0.0, abs(fract(vLocal.y / max(1.0, he.y * 0.5)) - 0.5) * 1.5);
+          alb = vec3(0.52, 0.055, 0.04) * (0.82 + 0.35 * grain) * (1.0 - 0.3 * slat);
+          if (abs(vLocal.x) > he.x * 0.82) {
+            alb = vec3(0.32, 0.19, 0.09) * (0.85 + 0.3 * grain);
+          }
+          if (abs(vLocal.y) < he.y * 0.38) {
+            float wear = fbm(vLocal * 2.5 + vSeed * 13.0);
+            vec3 band = vec3(0.82, 0.78, 0.68) * (0.88 + 0.18 * wear);
+            float txt = tntText(vec2(vLocal.x / (he.x * 0.82), vLocal.y / (he.y * 0.36)));
+            alb = mix(band, vec3(0.04, 0.035, 0.035), txt * (0.88 + 0.12 * wear));
+          }
+          vec2 strap = abs(vLocal) - he * 0.86;
+          if (strap.x > 0.0 && strap.y > 0.0) {
+            alb = vec3(0.14, 0.15, 0.17);
+            matOut = 2;
+          }
+        } else if (vMat == 4) {
+          vec2 sp = vLocal * 0.85 + vSeed * 43.0;
+          vec2 w = worley(sp * 1.4);
+          float crack = smoothstep(0.08, 0.0, w.y - w.x);
+          float gran = vnoise(sp * 9.5);
+          float fbmV = fbm(sp * 2.2);
+          alb = alb * (0.72 + 0.42 * fbmV + 0.18 * gran) * (1.0 - 0.42 * crack);
+          float h1 = fbm((sp + vec2(0.12, 0.0)) * 3.0), h2 = fbm((sp + vec2(0.0, 0.12)) * 3.0);
+          lNorm = normalize(lNorm + vec3((fbmV - h1) * 2.2, (fbmV - h2) * 2.2, 0.0));
+        } else if (vMat == 5) {
+          vec2 ip = vLocal * 0.7 + vSeed * 31.0;
+          vec2 w = worley(ip * 1.5);
+          float facet = smoothstep(0.14, 0.0, w.y - w.x);
+          alb = vec3(0.74, 0.88, 0.98) + facet * 0.18;
+          lNorm = normalize(lNorm + vec3((w.x - 0.4) * 0.35, (w.y - 0.5) * 0.35, 0.0));
+        } else if (vMat == 6) {
+          alb = vec3(0.86, 0.96, 0.98);
+        } else if (vMat == 2) {
+          float br = vnoise(vLocal * 12.0 + vSeed * 15.0);
+          alb = vec3(0.28, 0.31, 0.36) * (0.85 + 0.3 * br);
+        }
+      } else if (vShape == 2) {
+        // 凸多角形岩
+        float edgeDist = vExt.x;
+        vec2 rp = vLocal * 0.9 + vSeed * 53.0;
+        float rough = (fbm(rp * 2.6) - 0.5) * 0.22;
+        sdf = -(edgeDist + rough);
+        float bevel = clamp(edgeDist / max(0.6, vExt.y * 0.38), 0.0, 1.0);
+        vec2 outDir = length(vLocal) > 0.001 ? normalize(vLocal) : vec2(0.0, -1.0);
+        vec2 w = worley(rp * 1.25);
+        float crack = smoothstep(0.09, 0.0, w.y - w.x);
+        float speck = vnoise(rp * 11.0);
+        float baseN = fbm(rp * 2.0);
+        alb = alb * (0.68 + 0.48 * baseN + 0.22 * speck) * (1.0 - 0.45 * crack);
+        float dx = fbm((rp + vec2(0.14, 0.0)) * 2.5) - baseN;
+        float dy = fbm((rp + vec2(0.0, 0.14)) * 2.5) - baseN;
+        lNorm = normalize(vec3(outDir * (1.0 - bevel) * 0.82 - vec2(dx, dy) * 2.4, 0.48 + 0.52 * bevel));
+      } else if (vShape == 5) {
+        // 魚
+        vec2 p = vLocal;
+        float wag = sin(uTime * 11.5 + vSeed * 30.0 - p.x * 2.1) * 0.14 * smoothstep(0.4, -1.4, p.x);
+        p.y += wag;
+        float bx = (p.x - 0.12) / 1.05;
+        float bodyHalfH = 0.50 * sqrt(max(0.0, 1.0 - bx * bx * 0.92)) * (0.85 + 0.22 * smoothstep(-0.8, 0.5, p.x));
+        float dBody = (abs(bx) > 1.04) ? length(vec2((abs(bx) - 1.0) * 1.05, p.y)) : (abs(p.y) - bodyHalfH);
+        float tx = (-0.78 - p.x);
+        float tailH = clamp(tx * 0.72, 0.0, 0.58);
+        float forkCut = max(0.0, (tx - 0.36) * 0.85 - abs(p.y) * 0.9);
+        float dTail = (p.x < -0.72 && p.x > -1.58) ? max(abs(p.y) - tailH, forkCut > 0.0 ? forkCut : -1.0) : 1.0;
+        float dDorsal = (p.x > -0.35 && p.x < 0.32 && p.y < 0.0) ? (abs(p.y + bodyHalfH + 0.12) - 0.15 * (1.0 - abs(p.x) * 2.2)) : 1.0;
+        sdf = min(dBody, min(dTail, dDorsal));
+
+        float ny = clamp(p.y / max(0.15, bodyHalfH), -1.0, 1.0);
+        lNorm = normalize(vec3(-bx * 0.35, ny * 0.78, sqrt(max(0.08, 1.0 - ny * ny * 0.65))));
+
+        float scales = vnoise(vec2(p.x * 16.0, p.y * 22.0));
+        vec3 dorsalCol = vSeed < 0.52 ? vec3(0.08, 0.14, 0.16) : vec3(0.72, 0.16, 0.03);
+        vec3 sideCol = vSeed < 0.52 ? vec3(0.45, 0.54, 0.58) : vec3(0.92, 0.42, 0.08);
+        vec3 bellyCol = vSeed < 0.52 ? vec3(0.78, 0.82, 0.86) : vec3(0.92, 0.76, 0.52);
+        alb = mix(mix(sideCol, dorsalCol, smoothstep(0.05, -0.55, ny)), bellyCol, smoothstep(0.0, 0.7, ny));
+        alb *= (0.85 + 0.30 * scales);
+        if (dBody > 0.02) alb *= 0.78;
+        vec2 eyeP = p - vec2(0.66, -0.10);
+        float eyeD = length(eyeP);
+        if (eyeD < 0.15) {
+          alb = eyeD < 0.09 ? vec3(0.015, 0.015, 0.02) : vec3(0.82, 0.78, 0.62);
+          if (length(eyeP - vec2(-0.03, -0.03)) < 0.04) alb = vec3(1.2);
+        }
+        matOut = 9;
+      } else if (vShape == 6) {
+        // 鳥
+        vec2 p = vLocal;
+        float flap = sin(uTime * 14.0 + vSeed * 25.0);
+        float bx = p.x / 0.95;
+        float bodyH = 0.34 * sqrt(max(0.0, 1.0 - bx * bx));
+        float dBody = abs(bx) < 1.0 ? abs(p.y - 0.06) - bodyH : length(vec2((abs(bx) - 1.0) * 0.95, p.y - 0.06));
+        float dHead = length(p - vec2(0.82, -0.14)) - 0.26;
+        float dBeak = (p.x > 0.98 && p.x < 1.35) ? abs(p.y + 0.12) - (1.35 - p.x) * 0.24 : 1.0;
+        vec2 wp = p - vec2(-0.05, 0.02);
+        float wT = clamp((wp.y * (flap >= 0.0 ? -1.0 : 1.0)) / 0.95, 0.0, 1.0);
+        vec2 wingCurve = vec2(-0.05 - wT * 0.42, flap * -0.82 * wT);
+        float dWing = length(p - wingCurve) - (0.30 * (1.0 - wT * 0.55));
+        float dTail = (p.x < -0.75 && p.x > -1.45) ? abs(p.y - 0.10 - (-0.75 - p.x) * 0.12) - 0.16 : 1.0;
+        sdf = min(min(dBody, dHead), min(dBeak, min(dWing, dTail)));
+
+        lNorm = normalize(vec3(p.x * 0.25, p.y * 0.65, 0.72));
+        vec3 backCol = vSeed < 0.55 ? vec3(0.11, 0.24, 0.44) : vec3(0.26, 0.19, 0.14);
+        vec3 breastCol = vSeed < 0.55 ? vec3(0.82, 0.80, 0.75) : vec3(0.68, 0.62, 0.54);
+        alb = mix(backCol, breastCol, smoothstep(-0.05, 0.28, p.y));
+        if (dBeak < 0.02) alb = vec3(0.75, 0.52, 0.12);
+        if (length(p - vec2(0.90, -0.17)) < 0.07) alb = vec3(0.02);
+        matOut = 8;
+      } else if (vShape == 7) {
+        // アリ
+        vec2 p = vLocal;
+        float dAbd = length((p - vec2(-0.52, 0.04)) * vec2(0.85, 1.25)) - 0.34;
+        float dTho = length((p - vec2(0.06, 0.02)) * vec2(1.0, 1.45)) - 0.20;
+        float dHead = length((p - vec2(0.48, -0.02)) * vec2(1.05, 1.15)) - 0.23;
+        float legWalk = sin(uTime * 18.0 + p.x * 9.0 + vSeed * 20.0) * 0.08;
+        float dLegs = 1.0;
+        for (int k = -1; k <= 1; k++) {
+          vec2 lp = p - vec2(float(k) * 0.24 + 0.04, 0.22 + legWalk * float(k));
+          dLegs = min(dLegs, length(lp * vec2(1.8, 0.75)) - 0.12);
+        }
+        sdf = min(min(dAbd, dTho), min(dHead, dLegs));
+        lNorm = normalize(vec3(p.x * 0.4, p.y * 1.2, 0.75));
+        alb = vSeed < 0.5 ? vec3(0.14, 0.035, 0.018) : vec3(0.045, 0.035, 0.032);
+        matOut = 9;
+      } else if (vShape == 8) {
+        // ミミズ
+        vec2 p = vLocal;
+        float wave = sin(p.x * 2.6 + uTime * 5.0 + vSeed * 20.0) * 0.24;
+        float dy = p.y - wave;
+        float taper = sqrt(max(0.0, 1.0 - (p.x / 1.35) * (p.x / 1.35)));
+        float rad = 0.24 * (0.45 + 0.55 * taper);
+        sdf = abs(p.x) < 1.35 ? abs(dy) - rad : length(vec2(abs(p.x) - 1.35, dy)) - 0.08;
+        float ring = sin(p.x * 18.0) * 0.5 + 0.5;
+        float clitellum = smoothstep(0.28, 0.10, abs(p.x - 0.35));
+        alb = mix(vec3(0.52, 0.21, 0.24), vec3(0.68, 0.34, 0.34), clitellum) * (0.85 + 0.22 * ring);
+        lNorm = normalize(vec3(sin(p.x * 18.0) * 0.2, clamp(dy / max(0.08, rad), -1.0, 1.0) * 0.85, 0.65));
+        matOut = 9;
+      } else if (vShape == 9) {
+        // 亡骸
+        vec2 p = vLocal;
+        float shaft = max(abs(p.x) - 0.68, abs(p.y) - 0.16);
+        float k1 = length(p - vec2(-0.68, -0.10)) - 0.20;
+        float k2 = length(p - vec2(-0.68, 0.10)) - 0.20;
+        float k3 = length(p - vec2(0.68, -0.10)) - 0.20;
+        float k4 = length(p - vec2(0.68, 0.10)) - 0.20;
+        sdf = min(shaft, min(min(k1, k2), min(k3, k4)));
+        lNorm = normalize(vec3(p.x * 0.25, p.y * 1.4, 0.75));
+        alb = vec3(0.66, 0.62, 0.54) * (0.85 + 0.25 * vnoise(p * 8.0 + vSeed * 10.0));
+      }
+
+      float cov = smoothstep(aa, -aa, sdf);
+      if (cov < 0.02) discard;
+
+      vec2 wNormXY = rot2(lNorm.xy, vAngle);
+      float tNorm = clamp((vTemp + 273.0) / 3273.0, 0.0, 1.0);
+      if (vBurn >= 1.5 && matOut == 2) {
+        matOut = 10;
+      }
+      oCol = vec4(alb, cov);
+      oMat = vec4(wNormXY * 0.5 + 0.5, float(matOut) / 16.0, tNorm);
+    }
+  `;
+
+  // HDR 稲妻・アーク放電描画シェーダー
+  const VS_ARC = `#version 300 es
+    layout(location = 0) in vec2 aWorldPos;
+    layout(location = 1) in vec2 aUv;
+    layout(location = 2) in float aInt;
+    uniform vec2 uGridSize;
+    out vec2 vUv;
+    out float vInt;
+    void main() {
+      vUv = aUv;
+      vInt = aInt;
+      vec2 ndc = vec2((aWorldPos.x / uGridSize.x) * 2.0 - 1.0, 1.0 - (aWorldPos.y / uGridSize.y) * 2.0);
+      gl_Position = vec4(ndc, 0.0, 1.0);
+    }
+  `;
+
+  const FS_ARC = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    in float vInt;
+    uniform float uHdrScale;
+    out vec4 oArc;
+    void main() {
+      float d = abs(vUv.y);
+      float endFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
+      float core = exp(-d * d * 28.0);
+      float inner = exp(-d * d * 5.2);
+      float halo = exp(-d * d * 1.45);
+      vec3 c = vec3(9.5, 10.5, 12.0) * core
+             + vec3(0.85, 2.75, 7.2) * inner
+             + vec3(0.42, 0.24, 2.1) * halo;
+      oArc = vec4(c * vInt * endFade * uHdrScale, 1.0);
+    }
+  `;
+
+  // 発光シードと平行光源ソフトシャドウのレイマーチ (240x160)
+  const FS_LIGHT_SEED = `#version 300 es
+    precision highp float;
+    precision highp int;
+    in vec2 vFboUv;
+    in vec2 vSimUv;
+    uniform sampler2D uCellTex;
+    uniform sampler2D uPhysTex;
+    uniform sampler2D uEntCol;
+    uniform sampler2D uEntMat;
+    uniform vec2 uGridSize;
+    uniform float uTime;
+    uniform float uHdrScale;
+    uniform int uEnv;
+    out vec4 oLight;
+
+    ${GLSL_IDS}
+    ${GLSL_NOISE}
+    ${GLSL_MAT_CLASS}
+
+    void main() {
+      ivec2 gp = clamp(ivec2(vSimUv * uGridSize), ivec2(0), ivec2(uGridSize) - ivec2(1));
+      vec4 cell = texelFetch(uCellTex, gp, 0);
+      vec4 phys = texelFetch(uPhysTex, gp, 0);
+      int t = int(round(cell.r * 255.0));
+      float lifeN = cell.b;
+      float chg = decodeCharge(cell.a);
+      float T = phys.r;
+
+      vec4 entC = texture(uEntCol, vFboUv);
+      vec4 entM = texture(uEntMat, vFboUv);
+      float entT = entM.a * 3273.0 - 273.0;
+      int entMat = int(round(entM.b * 16.0));
+
+      vec3 em = vec3(0.0);
+      if (t == T_FIRE) {
+        float flk = 0.78 + 0.38 * vnoise(vec2(gp) * 0.35 + vec2(0.0, uTime * 9.0));
+        em = mix(vec3(3.4, 0.95, 0.16), vec3(5.6, 3.1, 1.05), clamp(lifeN * 1.15, 0.0, 1.0)) * flk;
+      } else if (t == T_LAVA) {
+        float h = clamp((T - 850.0) / 750.0, 0.1, 1.2);
+        em = vec3(2.8, 0.68, 0.10) * (0.65 + 0.75 * h);
+      } else if (t == T_HEATER) {
+        em = blackbody(max(T, 520.0)) * 0.9 + vec3(0.45, 0.08, 0.02);
+      } else if (t == T_COOLER) {
+        em = vec3(0.03, 0.11, 0.24);
+      } else if (t == T_LAMP && chg > 0.05) {
+        float pwr = smoothstep(0.05, 0.75, chg);
+        em = vec3(6.2, 4.7, 2.5) * pwr;
+      } else if (t == T_TESLA) {
+        float flk = 0.72 + 0.48 * vnoise(vec2(gp) * 0.7 + vec2(uTime * 19.0, -uTime * 13.0));
+        em = vec3(1.4, 2.3, 5.8) * flk;
+      } else if (t == T_COIL && (chg > 0.12 || T > 380.0)) {
+        em = blackbody(max(T, 440.0 + chg * 620.0)) * 1.15;
+      } else if (t == T_ACID && lifeN < 0.85) {
+        em = vec3(0.04, 0.16, 0.03);
+      } else if (t != T_EMPTY && !isGasType(t) && T > 420.0) {
+        em = blackbody(T) * 0.75;
+      }
+
+      if (chg > 0.24 && t != T_LAMP && t != T_TESLA && t != T_COIL) {
+        float pulse = 0.65 + 0.5 * vnoise(vec2(gp) * 0.8 + uTime * 16.0);
+        em = max(em, vec3(0.28, 1.15, 2.85) * pow(chg, 1.45) * pulse);
+      }
+
+      if (entC.a > 0.35) {
+        if (entT > 420.0) em = max(em, blackbody(entT) * 0.85);
+        if (entMat == 10) em = max(em, vec3(0.32, 1.2, 2.9));
+      }
+
+      vec2 sunDir = uEnv == 1 ? normalize(vec2(-0.48, -0.877)) : normalize(vec2(-0.38, -0.925));
+      float trans = 1.0;
+      vec2 cur = vec2(gp) + 0.5;
+      for (int s = 1; s <= 24; s++) {
+        cur += sunDir * 1.35;
+        if (cur.x < 0.0 || cur.y < 0.0 || cur.x >= uGridSize.x || cur.y >= uGridSize.y) break;
+        ivec2 sp = ivec2(cur);
+        int st = int(round(texelFetch(uCellTex, sp, 0).r * 255.0));
+        if (st == T_PLANT) trans *= 0.83;
+        else if (isOpaqueMatter(st)) trans *= 0.56;
+        else if (isRefractSolid(st)) trans *= 0.94;
+        else if (isLiquidType(st)) trans *= (st == T_LAVA ? 0.55 : st == T_OIL ? 0.90 : 0.965);
+        else if (st == T_SMOKE) trans *= 0.88;
+        else if (st == T_STEAM) trans *= 0.94;
+
+        vec2 fboP = vec2(cur.x / uGridSize.x, 1.0 - cur.y / uGridSize.y);
+        float eA = texture(uEntCol, fboP).a;
+        if (eA > 0.45) {
+          int eMat = int(round(texture(uEntMat, fboP).b * 16.0));
+          trans *= (eMat == 5 || eMat == 6) ? 0.92 : 0.62;
+        }
+        if (trans < 0.04) { trans = 0.04; break; }
+      }
+
+      oLight = vec4(em * uHdrScale, clamp(trans, 0.04, 1.0));
+    }
+  `;
+
+  // 壁遮蔽つきの多重スケール大域照明（ラジオシティ）拡散
+  const FS_LIGHT_PROP = `#version 300 es
+    precision highp float;
+    precision highp int;
+    in vec2 vFboUv;
+    in vec2 vSimUv;
+    uniform sampler2D uPrevLight;
+    uniform sampler2D uCellTex;
+    uniform vec2 uGridSize;
+    uniform float uStep;
+    out vec4 oLight;
+
+    ${GLSL_IDS}
+    ${GLSL_NOISE}
+    ${GLSL_MAT_CLASS}
+
+    float cellTrans(vec2 simUv) {
+      ivec2 gp = clamp(ivec2(simUv * uGridSize), ivec2(0), ivec2(uGridSize) - ivec2(1));
+      int t = int(round(texelFetch(uCellTex, gp, 0).r * 255.0));
+      if (t == T_EMPTY || isGasType(t)) return 0.985;
+      if (isRefractSolid(t) || isLiquidType(t)) return t == T_LAVA ? 0.45 : 0.93;
+      if (t == T_PLANT) return 0.72;
+      return 0.34;
+    }
+
+    void main() {
+      vec2 texelFbo = 1.0 / uGridSize;
+      vec4 center = texture(uPrevLight, vFboUv);
+      float cTr = cellTrans(vSimUv);
+
+      vec3 sum = center.rgb * 1.75;
+      float wSum = 1.75;
+      float shSum = center.a * 2.0;
+      float shW = 2.0;
+
+      vec2 offs[8] = vec2[8](
+        vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
+        vec2(0.707, 0.707), vec2(-0.707, 0.707), vec2(0.707, -0.707), vec2(-0.707, -0.707)
+      );
+
+      for (int k = 0; k < 8; k++) {
+        vec2 dFbo = offs[k] * texelFbo * uStep;
+        vec2 nFbo = clamp(vFboUv + dFbo, vec2(0.001), vec2(0.999));
+        vec2 mSim = vec2(vFboUv.x + dFbo.x * 0.5, 1.0 - (vFboUv.y + dFbo.y * 0.5));
+        vec2 nSim = vec2(nFbo.x, 1.0 - nFbo.y);
+        float tr = mix(1.0, cellTrans(mSim) * cellTrans(nSim), 0.85) * cTr;
+        float w = (k < 4 ? 1.0 : 0.72);
+        vec4 sL = texture(uPrevLight, nFbo);
+        sum += sL.rgb * tr * w;
+        wSum += w;
+        if (uStep <= 2.5) {
+          shSum += sL.a * w * 0.65;
+          shW += w * 0.65;
+        }
+      }
+
+      vec3 rad = max(center.rgb * 0.76, (sum / wSum) * 1.06);
+      float sh = uStep <= 2.5 ? (shSum / shW) : center.a;
+      oLight = vec4(rad, sh);
+    }
+  `;
+
+  // 不透明レイヤー：物理背景・投影ドロップシャドウ・固体/粉体PBR地形・剛体・生物・水中コースティクス
+  const FS_OPAQUE = `#version 300 es
+    precision highp float;
+    precision highp int;
+    in vec2 vFboUv;
+    in vec2 vSimUv;
+    uniform sampler2D uCellTex;
+    uniform sampler2D uPhysTex;
+    uniform sampler2D uLightTex;
+    uniform sampler2D uEntCol;
+    uniform sampler2D uEntMat;
+    uniform vec2 uGridSize;
+    uniform float uTime;
+    uniform float uAmbient;
+    uniform float uHdrScale;
+    uniform int uEnv;
+    out vec4 oColor;
+
+    ${GLSL_IDS}
+    ${GLSL_NOISE}
+    ${GLSL_MAT_CLASS}
+
+    vec3 computeBackdrop(vec2 uv, float depthOcc, vec3 radBounce, float sunVis) {
+      if (uEnv == 1) {
+        float y = clamp(uv.y, 0.0, 1.0);
+        vec3 zenith = vec3(0.085, 0.24, 0.58);
+        vec3 midSky = vec3(0.24, 0.48, 0.82);
+        vec3 horiz  = vec3(0.62, 0.76, 0.90);
+        vec3 sky = y < 0.68 ? mix(zenith, midSky, y / 0.68) : mix(midSky, horiz, (y - 0.68) / 0.32);
+
+        vec2 sunPos = vec2(0.18, 0.08);
+        float sd = length((uv - sunPos) * vec2(1.5, 1.0));
+        sky += vec3(0.95, 0.82, 0.58) * exp(-sd * 4.2) * 0.55;
+
+        vec2 cp = vec2(uv.x * 4.2 + uTime * 0.012, uv.y * 6.5 - 0.4);
+        float c1 = fbm(cp);
+        float c2 = fbm(cp * 2.1 - vec2(0.18, 0.22));
+        float cloud = smoothstep(0.47, 0.76, c1 * 0.7 + c2 * 0.35) * smoothstep(0.86, 0.18, y);
+        float cLit = clamp(0.45 + (c1 - fbm(cp + vec2(0.08, 0.12))) * 3.2, 0.25, 1.15);
+        vec3 cloudCol = mix(vec3(0.38, 0.45, 0.56), vec3(1.05, 0.99, 0.92), cLit);
+        sky = mix(sky, cloudCol, cloud * 0.78);
+
+        float hillH = 0.86 + 0.045 * sin(uv.x * 7.5 + 1.1) + 0.025 * fbm(vec2(uv.x * 12.0, 2.0));
+        float hill = smoothstep(hillH - 0.015, hillH + 0.012, y);
+        vec3 hillCol = mix(vec3(0.16, 0.25, 0.22), vec3(0.24, 0.32, 0.26), fbm(uv * 16.0));
+        sky = mix(sky, hillCol, hill * 0.65);
+
+        float coldF = clamp((-uAmbient) / 60.0, 0.0, 0.35);
+        sky = mix(sky, sky * vec3(0.88, 0.96, 1.12), coldF);
+        sky *= (1.0 - depthOcc * 0.24);
+        return sky + radBounce * 0.22;
+      }
+
+      if (uEnv == 2) {
+        vec2 gp = uv * uGridSize;
+        float grain = fbm(gp * 0.45);
+        float fine = vnoise(gp * 3.2);
+        float vig = 1.0 - dot((uv - vec2(0.48, 0.35)) * vec2(0.9, 0.85), (uv - vec2(0.48, 0.35)) * vec2(0.9, 0.85));
+        vec3 wall = vec3(0.014, 0.016, 0.021) * (0.75 + 0.45 * grain + 0.15 * fine) * clamp(vig, 0.35, 1.1);
+        wall *= (1.0 - depthOcc * 0.55) * (0.72 + 0.28 * sunVis);
+        wall += radBounce * (0.55 + 0.3 * grain) * (1.0 - depthOcc * 0.35);
+        return wall;
+      }
+
+      // スタジオ（透明な水やガラスの屈折が鮮明に映えるコンクリートスレート背面パネル）
+      vec2 gp = uv * uGridSize;
+      float macro = fbm(gp * 0.16 + vec2(3.1, 7.4));
+      float micro = vnoise(gp * 2.4);
+      float pit = smoothstep(0.76, 0.92, vnoise(gp * 4.8));
+      vec2 tile = abs(fract(gp / vec2(60.0, 40.0)) - 0.5) * vec2(60.0, 40.0);
+      float seam = 1.0 - 0.14 * smoothstep(0.55, 0.0, min(tile.x, tile.y));
+
+      float softbox = exp(-pow((uv.x - 0.45) * 0.95, 2.0)) * mix(1.35, 0.62, pow(uv.y, 0.9));
+      vec3 baseAlbedo = mix(vec3(0.088, 0.096, 0.112), vec3(0.132, 0.142, 0.162), macro) * (0.90 + 0.18 * micro - 0.10 * pit) * seam;
+      float shadowBack = (1.0 - depthOcc * 0.52) * (0.66 + 0.34 * sunVis);
+      vec3 lit = baseAlbedo * (0.62 + 1.08 * softbox) * shadowBack;
+      lit += radBounce * (0.52 + 0.22 * macro) * (1.0 - depthOcc * 0.30);
+      return lit;
+    }
+
+    void evalMaterial(int t, vec2 gp, float shade, float lifeN, float T, float wetness, float chg,
+                      out vec3 albedo, out vec3 bumpN, out float rough, out float metal, out float sss, out vec3 selfEm) {
+      albedo = vec3(0.2);
+      bumpN = vec3(0.0, 0.0, 1.0);
+      rough = 0.7;
+      metal = 0.0;
+      sss = 0.0;
+      selfEm = vec3(0.0);
+
+      if (t == T_WALL) {
+        vec2 b = fract(gp / vec2(8.0, 4.0));
+        float edge = min(min(b.x, 1.0 - b.x) * 8.0, min(b.y, 1.0 - b.y) * 4.0);
+        float groove = smoothstep(0.0, 0.28, edge);
+        float br = vnoise(vec2(gp.x * 3.5, gp.y * 1.2)) * 0.5 + fbm(gp * 0.9) * 0.5;
+        albedo = mix(vec3(0.09, 0.098, 0.115), vec3(0.155, 0.165, 0.19), br) * (0.72 + 0.28 * groove);
+        rough = 0.42;
+        metal = 0.35;
+        bumpN = normalize(vec3((b.x < 0.08 ? -0.4 : b.x > 0.92 ? 0.4 : 0.0), (b.y < 0.14 ? -0.45 : b.y > 0.86 ? 0.45 : 0.0), 1.0));
+      } else if (t == T_STONE) {
+        vec2 w = worley(gp * 0.38);
+        float fissure = smoothstep(0.09, 0.0, w.y - w.x);
+        float strata = fbm(vec2(gp.x * 0.22, gp.y * 0.48 + fbm(gp * 0.12) * 2.5));
+        float quartz = smoothstep(0.72, 0.95, vnoise(gp * 4.6 + shade * 7.0));
+        float darkMica = smoothstep(0.68, 0.90, vnoise(gp * 5.2 + 19.3));
+        albedo = mix(vec3(0.13, 0.135, 0.145), vec3(0.27, 0.265, 0.255), strata);
+        albedo = mix(albedo, vec3(0.46, 0.45, 0.43), quartz * 0.65);
+        albedo *= (1.0 - 0.38 * darkMica) * (1.0 - 0.48 * fissure) * (0.88 + 0.24 * shade);
+        float hx = fbm((gp + vec2(0.22, 0.0)) * 0.65) - strata;
+        float hy = fbm((gp + vec2(0.0, 0.22)) * 0.65) - strata;
+        bumpN = normalize(vec3(-hx * 2.6, -hy * 2.6, 1.0));
+        rough = 0.72 - quartz * 0.3;
+      } else if (t == T_METAL) {
+        float hair = vnoise(vec2(gp.x * 0.9, gp.y * 9.5)) * 0.65 + vnoise(vec2(gp.x * 8.0, gp.y * 0.8)) * 0.35;
+        float sheen = sin(gp.x * 0.5 + gp.y * 0.25) * 0.5 + 0.5;
+        albedo = mix(vec3(0.44, 0.47, 0.52), vec3(0.66, 0.70, 0.76), hair * 0.7 + sheen * 0.3);
+        rough = 0.22 + 0.12 * (1.0 - hair);
+        metal = 0.88;
+        bumpN = normalize(vec3(0.0, (hair - 0.5) * 0.22, 1.0));
+        if (chg > 0.20) {
+          float sp = smoothstep(0.42, 0.88, vnoise(gp * 2.4 + vec2(uTime * 14.0, -uTime * 10.0)));
+          selfEm += vec3(0.35, 1.55, 3.6) * chg * (0.28 + 0.95 * sp);
+        }
+      } else if (t == T_WIRE) {
+        float braid = sin((gp.x + gp.y) * 3.8) * 0.5 + 0.5;
+        float strand = vnoise(vec2(gp.x * 4.5, gp.y * 4.5));
+        albedo = mix(vec3(0.56, 0.24, 0.10), vec3(0.84, 0.44, 0.22), braid * 0.6 + strand * 0.4);
+        rough = 0.20 + 0.10 * (1.0 - braid);
+        metal = 0.92;
+        bumpN = normalize(vec3((braid - 0.5) * 0.45, (strand - 0.5) * 0.35, 1.0));
+        if (chg > 0.12) {
+          float flow = sin(gp.x * 1.9 + gp.y * 1.9 - uTime * 22.0) * 0.5 + 0.5;
+          float spark = smoothstep(0.55, 0.92, vnoise(gp * 3.2 - uTime * 18.0));
+          selfEm += vec3(0.32, 1.50, 3.8) * chg * (0.30 + 0.55 * flow + 1.15 * spark);
+        }
+      } else if (t == T_BATTERY) {
+        vec2 c = fract(gp / vec2(6.0, 8.0));
+        float cap = smoothstep(0.24, 0.16, c.y);
+        float led = smoothstep(0.22, 0.06, length(c - vec2(0.5, 0.55)));
+        vec3 body = mix(vec3(0.06, 0.08, 0.12), vec3(0.16, 0.20, 0.27), vnoise(gp * 1.8));
+        albedo = mix(body, vec3(0.68, 0.14, 0.10), cap);
+        rough = 0.30;
+        metal = mix(0.65, 0.45, cap);
+        bumpN = normalize(vec3((c.x - 0.5) * 0.35, (c.y - 0.5) * 0.25, 1.0));
+        selfEm += vec3(0.18, 1.25, 2.4) * (0.25 + 1.2 * led);
+      } else if (t == T_TESLA) {
+        float windings = sin(gp.y * 4.5) * 0.5 + 0.5;
+        float coreCol = vnoise(gp * 3.0 + uTime * 14.0);
+        albedo = mix(vec3(0.38, 0.22, 0.14), vec3(0.56, 0.52, 0.78), windings * 0.65 + 0.2);
+        rough = 0.22;
+        metal = 0.88;
+        bumpN = normalize(vec3(0.0, cos(gp.y * 4.5) * 0.55, 1.0));
+        float arcGlow = 0.55 + 0.75 * smoothstep(0.35, 0.92, coreCol);
+        selfEm += vec3(0.95, 1.65, 4.6) * arcGlow;
+      } else if (t == T_LAMP) {
+        vec2 c = fract(gp / vec2(5.0, 5.0)) - 0.5;
+        float d = length(c);
+        float fil = smoothstep(0.24, 0.04, d);
+        albedo = mix(vec3(0.68, 0.65, 0.54), vec3(0.90, 0.86, 0.72), fil);
+        rough = 0.18;
+        metal = 0.08;
+        sss = 0.55;
+        bumpN = normalize(vec3(c.x * 1.1, c.y * 1.1, 1.0));
+        if (chg > 0.05) {
+          float pwr = smoothstep(0.05, 0.75, chg);
+          vec3 warm = mix(vec3(4.5, 2.9, 1.2), vec3(8.5, 7.2, 4.8), fil);
+          selfEm += warm * pwr;
+        }
+      } else if (t == T_COIL) {
+        float spiral = sin(gp.x * 3.8 + gp.y * 1.6) * 0.5 + 0.5;
+        albedo = mix(vec3(0.14, 0.12, 0.12), vec3(0.32, 0.29, 0.28), spiral);
+        rough = 0.36;
+        metal = 0.78;
+        bumpN = normalize(vec3(cos(gp.x * 3.8) * 0.55, 0.0, 1.0));
+        if (chg > 0.12 || T > 380.0) {
+          selfEm += blackbody(max(T, 440.0 + chg * 620.0)) * (0.45 + 0.85 * spiral);
+        }
+      } else if (t == T_INSULATOR) {
+        float rib = sin(gp.y * 3.2) * 0.5 + 0.5;
+        float grain = vnoise(gp * 4.2);
+        albedo = mix(vec3(0.035, 0.038, 0.045), vec3(0.075, 0.080, 0.092), rib * 0.55 + grain * 0.45);
+        rough = 0.78;
+        metal = 0.0;
+        bumpN = normalize(vec3(0.0, cos(gp.y * 3.2) * 0.35, 1.0));
+      } else if (t == T_WOOD) {
+        float warp = fbm(gp * 0.45) * 4.8;
+        float ring = sin((gp.x * 1.35 + gp.y * 0.85) + warp) * 0.5 + 0.5;
+        float fiber = vnoise(gp * vec2(3.6, 3.6) + warp);
+        albedo = mix(vec3(0.14, 0.068, 0.026), vec3(0.34, 0.185, 0.078), ring * 0.65 + fiber * 0.35) * (0.86 + 0.26 * shade);
+        bumpN = normalize(vec3((ring - 0.5) * 0.28, (fiber - 0.5) * 0.28, 1.0));
+        rough = 0.66;
+        if (T > 200.0) {
+          float ch = clamp((T - 200.0) / 140.0, 0.0, 0.92);
+          albedo = mix(albedo, vec3(0.02, 0.018, 0.017), ch);
+          float ember = smoothstep(0.62, 0.88, vnoise(gp * 2.8 + uTime * 0.8)) * smoothstep(260.0, 420.0, T);
+          selfEm += vec3(2.4, 0.55, 0.06) * ember;
+        }
+      } else if (t == T_PLANT) {
+        vec2 w = worley(gp * 0.85);
+        float leaf = 1.0 - smoothstep(0.0, 0.55, w.x);
+        float vein = smoothstep(0.08, 0.0, abs(w.y - w.x));
+        vec3 darkLeaf = vec3(0.028, 0.14, 0.032);
+        vec3 brightLeaf = vec3(0.11, 0.36, 0.065);
+        albedo = mix(darkLeaf, brightLeaf, leaf * 0.65 + shade * 0.35) * (1.0 - 0.22 * vein);
+        bumpN = normalize(vec3((w.x - 0.35) * 0.8, (w.y - 0.45) * 0.8, 1.0));
+        rough = 0.46;
+        sss = 0.72;
+      } else if (t == T_HEATER) {
+        float coil = sin(gp.x * 2.6) * 0.5 + 0.5;
+        float slot = smoothstep(0.32, 0.68, coil) * smoothstep(0.12, 0.35, fract(gp.y * 0.5));
+        albedo = mix(vec3(0.08, 0.075, 0.08), vec3(0.22, 0.14, 0.12), slot);
+        rough = 0.38;
+        metal = 0.45;
+        vec3 bb = blackbody(max(T, 480.0));
+        selfEm = bb * (0.35 + 0.95 * slot);
+        bumpN = normalize(vec3(cos(gp.x * 2.6) * 0.45 * slot, 0.0, 1.0));
+      } else if (t == T_COOLER) {
+        float fin = abs(fract(gp.x * 0.75) - 0.5) * 2.0;
+        float frost = smoothstep(0.45, 0.85, fbm(gp * 1.8)) * clamp((-T) / 160.0, 0.0, 1.0);
+        albedo = mix(vec3(0.10, 0.22, 0.42), vec3(0.38, 0.58, 0.82), fin);
+        albedo = mix(albedo, vec3(0.78, 0.88, 0.96), frost * 0.65);
+        rough = mix(0.28, 0.62, frost);
+        metal = 0.65 * (1.0 - frost);
+        selfEm = vec3(0.02, 0.08, 0.18) * (1.0 - fin);
+        bumpN = normalize(vec3((fract(gp.x * 0.75) - 0.5) * 0.8, 0.0, 1.0));
+      } else if (t == T_PUMP || t == T_VACUUM) {
+        float louver = fract(gp.y * 0.85);
+        float openSlot = smoothstep(0.65, 0.85, louver);
+        vec3 bodyC = t == T_PUMP ? vec3(0.48, 0.32, 0.16) : vec3(0.18, 0.22, 0.38);
+        albedo = bodyC * (1.0 - 0.68 * openSlot);
+        rough = 0.30;
+        metal = 0.78;
+        bumpN = normalize(vec3(0.0, (louver - 0.4) * 0.65, 1.0));
+      } else if (t == T_SPOUT) {
+        float rim = abs(fract(gp.x * 0.5) - 0.5) * 2.0;
+        albedo = mix(vec3(0.22, 0.44, 0.48), vec3(0.58, 0.68, 0.72), rim);
+        rough = 0.20;
+        metal = 0.85;
+      } else if (t == T_DRAIN) {
+        float bar = smoothstep(0.35, 0.55, abs(fract(gp.x * 0.65) - 0.5) * 2.0);
+        albedo = mix(vec3(0.015, 0.018, 0.024), vec3(0.26, 0.28, 0.33), bar);
+        rough = 0.32;
+        metal = 0.75 * bar;
+        bumpN = normalize(vec3((fract(gp.x * 0.65) - 0.5) * bar * 0.7, 0.0, 1.0));
+      } else if (t == T_C4) {
+        float tex = vnoise(gp * 2.4);
+        albedo = vec3(0.58, 0.54, 0.43) * (0.90 + 0.18 * tex);
+        rough = 0.58;
+      } else if (t == T_SAND) {
+        vec2 g1 = worley(gp * 2.8 + shade * 5.0);
+        float grain = 1.0 - clamp(g1.x * 1.3, 0.0, 1.0);
+        float sparkle = smoothstep(0.86, 0.98, hash12(floor(gp * 3.6) + floor(shade * 31.0)));
+        vec3 drySand = mix(vec3(0.46, 0.36, 0.18), vec3(0.68, 0.56, 0.32), shade * 0.55 + grain * 0.45);
+        albedo = drySand + vec3(0.30, 0.28, 0.22) * sparkle;
+        vec2 gn = hash22(floor(gp * 3.2)) - 0.5;
+        bumpN = normalize(vec3(gn * 0.55, 1.0));
+        rough = 0.74 - sparkle * 0.42;
+      } else if (t == T_SOIL) {
+        float clod = fbm(gp * 1.4 + shade * 3.0);
+        float pebble = smoothstep(0.80, 0.93, vnoise(gp * 3.8 + shade * 11.0));
+        albedo = mix(vec3(0.085, 0.052, 0.028), vec3(0.18, 0.115, 0.062), clod * 0.7 + shade * 0.3);
+        albedo = mix(albedo, vec3(0.28, 0.26, 0.23), pebble * 0.55);
+        float dx = fbm((gp + vec2(0.2, 0.0)) * 1.8) - clod;
+        float dy = fbm((gp + vec2(0.0, 0.2)) * 1.8) - clod;
+        bumpN = normalize(vec3(-dx * 2.2, -dy * 2.2, 1.0));
+        rough = 0.88;
+      } else if (t == T_MUD) {
+        float lump = fbm(gp * 1.2 + shade * 2.0);
+        albedo = mix(vec3(0.048, 0.032, 0.019), vec3(0.095, 0.065, 0.040), lump * 0.7 + shade * 0.3);
+        float dx = fbm((gp + vec2(0.25, 0.0)) * 1.4) - lump;
+        float dy = fbm((gp + vec2(0.0, 0.25)) * 1.4) - lump;
+        bumpN = normalize(vec3(-dx * 1.8, -dy * 1.8, 1.0));
+        rough = 0.18;
+      } else if (t == T_SALT) {
+        float facet = hash12(floor(gp * 3.8) + floor(shade * 19.0));
+        albedo = vec3(0.80, 0.81, 0.83) * (0.88 + 0.20 * facet);
+        vec2 fn = hash22(floor(gp * 3.8)) - 0.5;
+        bumpN = normalize(vec3(fn * 0.65, 1.0));
+        rough = 0.24;
+        sss = 0.35;
+      } else if (t == T_SNOW) {
+        float fluff = fbm(gp * 1.6);
+        float glint = smoothstep(0.88, 0.985, hash12(floor(gp * 4.0) + floor(shade * 23.0)));
+        albedo = mix(vec3(0.76, 0.83, 0.92), vec3(0.94, 0.96, 0.99), fluff * 0.7 + shade * 0.3) + glint * 0.35;
+        float dx = fbm((gp + vec2(0.2, 0.0)) * 2.0) - fluff;
+        float dy = fbm((gp + vec2(0.0, 0.2)) * 2.0) - fluff;
+        bumpN = normalize(vec3(-dx * 1.4, -dy * 1.4, 1.0));
+        rough = 0.52 - glint * 0.35;
+        sss = 0.78;
+      } else if (t == T_SEED) {
+        float hull = vnoise(gp * 4.0 + shade * 9.0);
+        albedo = mix(vec3(0.28, 0.20, 0.06), vec3(0.50, 0.38, 0.12), hull * 0.6 + shade * 0.4);
+        rough = 0.38;
+      } else if (t == T_ASH) {
+        float soot = fbm(gp * 2.2 + shade * 5.0);
+        albedo = mix(vec3(0.14, 0.138, 0.132), vec3(0.29, 0.285, 0.275), soot * 0.65 + shade * 0.35);
+        rough = 0.92;
+        if (T > 260.0) {
+          float emb = smoothstep(0.68, 0.92, hash12(floor(gp * 2.5) + floor(shade * 17.0))) * clamp((T - 260.0) / 450.0, 0.0, 1.0);
+          selfEm += vec3(2.2, 0.48, 0.05) * emb;
+        }
+      } else if (t == T_GUNPOWDER) {
+        float gr = vnoise(gp * 4.2 + shade * 13.0);
+        albedo = mix(vec3(0.042, 0.042, 0.046), vec3(0.10, 0.10, 0.11), gr * 0.7 + shade * 0.3);
+        rough = 0.46;
+        metal = 0.22;
+      }
+
+      if (wetness > 0.01 && metal < 0.5 && t != T_MUD && t != T_SNOW) {
+        vec3 wetAlb = pow(max(albedo, vec3(0.001)), vec3(1.28)) * 0.66;
+        albedo = mix(albedo, wetAlb, wetness * 0.85);
+        rough = mix(rough, 0.14, wetness * 0.78);
+      }
+
+      if (T > 430.0 && t != T_HEATER) {
+        selfEm += blackbody(T) * 0.75;
+      }
+    }
+
+    vec3 shadePBR(vec3 albedo, vec3 N, float rough, float metal, float sss, float ao,
+                  float sunVis, vec3 radLight, vec3 selfEm) {
+      vec3 V = vec3(0.0, 0.0, 1.0);
+      vec3 L = uEnv == 1 ? normalize(vec3(-0.38, -0.62, 0.68)) : normalize(vec3(-0.32, -0.58, 0.75));
+      vec3 H = normalize(L + V);
+
+      vec3 sunCol = uEnv == 1 ? vec3(1.42, 1.30, 1.12) : uEnv == 2 ? vec3(0.46, 0.50, 0.58) : vec3(1.18, 1.16, 1.14);
+      vec3 skyAmb = uEnv == 1 ? vec3(0.24, 0.32, 0.46) : uEnv == 2 ? vec3(0.045, 0.052, 0.068) : vec3(0.20, 0.22, 0.26);
+      vec3 gndAmb = uEnv == 1 ? vec3(0.10, 0.09, 0.07) : vec3(0.05, 0.05, 0.06);
+
+      float NdotL = max(0.0, dot(N, L));
+      float NdotV = max(0.04, dot(N, V));
+      float NdotH = max(0.0, dot(N, H));
+
+      vec3 F0 = mix(vec3(0.04), albedo, metal);
+      vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(0.0, dot(H, V)), 5.0);
+
+      float a = max(0.045, rough * rough);
+      float a2 = a * a;
+      float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+      float D = a2 / max(0.0001, 3.14159 * denom * denom);
+      float k = (rough + 1.0) * (rough + 1.0) * 0.125;
+      float G = (NdotL / (NdotL * (1.0 - k) + k)) * (NdotV / (NdotV * (1.0 - k) + k));
+      vec3 spec = (D * F * G) / max(0.05, 4.0 * NdotL * NdotV);
+
+      vec3 envRefl = mix(gndAmb, skyAmb * 2.2, clamp(0.5 - 0.5 * N.y, 0.0, 1.0)) * F * (1.0 - rough * 0.72);
+
+      vec3 kd = (1.0 - F) * (1.0 - metal);
+      float hemi = clamp(0.5 - 0.5 * N.y, 0.0, 1.0);
+      vec3 amb = mix(gndAmb, skyAmb, hemi) * ao;
+
+      vec3 diff = kd * albedo * (amb + sunCol * NdotL * sunVis + radLight * (0.75 + 0.25 * ao));
+      if (sss > 0.01) {
+        vec3 sssTint = sss > 0.75 ? vec3(0.75, 0.86, 1.0) : vec3(0.45, 0.85, 0.18);
+        diff += albedo * sssTint * sss * (0.28 * sunCol * (0.35 + 0.65 * sunVis) + radLight * 0.45);
+      }
+      vec3 specTotal = spec * sunCol * NdotL * sunVis + envRefl * ao + F * radLight * (1.0 - rough * 0.6) * 0.35;
+      return diff + specTotal + selfEm;
+    }
+
+    float calcCaustics(vec2 gp, float t) {
+      vec2 p1 = gp * 0.22 + vec2(t * 0.42, -t * 0.28);
+      vec2 p2 = gp * 0.31 + vec2(-t * 0.33, t * 0.36);
+      vec2 w1 = worley(p1);
+      vec2 w2 = worley(p2);
+      float c = pow(clamp(1.0 - (w1.x * 0.6 + w2.x * 0.6), 0.0, 1.0), 3.4);
+      return c * 1.45;
+    }
+
+    void main() {
+      vec2 gp = vSimUv * uGridSize;
+      ivec2 ic = clamp(ivec2(floor(gp)), ivec2(0), ivec2(uGridSize) - ivec2(1));
+
+      vec4 lightSample = texture(uLightTex, vFboUv);
+      vec3 radLight = lightSample.rgb / uHdrScale;
+      float sunVis = lightSample.a;
+
+      vec2 shGp = gp - vec2(1.9, 2.5);
+      float depthOcc = 0.0;
+      for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+          ivec2 sp = clamp(ivec2(floor(shGp)) + ivec2(dx, dy), ivec2(0), ivec2(uGridSize) - ivec2(1));
+          int st = int(round(texelFetch(uCellTex, sp, 0).r * 255.0));
+          if (isOpaqueMatter(st)) depthOcc += 1.0;
+          else if (isLiquidType(st) || isRefractSolid(st)) depthOcc += 0.28;
+        }
+      }
+      vec2 shFbo = clamp(vFboUv + vec2(-1.9 / uGridSize.x, 2.5 / uGridSize.y), vec2(0.001), vec2(0.999));
+      depthOcc = clamp(depthOcc / 9.0 + texture(uEntCol, shFbo).a * 0.65, 0.0, 1.0);
+
+      vec3 col = computeBackdrop(vSimUv, depthOcc, radLight, sunVis);
+
+      float occ = 0.0, wTotal = 0.0;
+      vec2 grad = vec2(0.0);
+      float wetNear = 0.0, liqHere = 0.0, waterDepthHere = 0.0;
+      int bestType = T_EMPTY;
+      float bestScore = -1.0;
+
+      for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+          ivec2 np = clamp(ic + ivec2(dx, dy), ivec2(0), ivec2(uGridSize) - ivec2(1));
+          vec2 center = vec2(np) + 0.5;
+          vec2 diff = gp - center;
+          float d2 = dot(diff, diff);
+          float w = exp(-d2 * 0.82);
+
+          vec4 cTex = texelFetch(uCellTex, np, 0);
+          int nt = int(round(cTex.r * 255.0));
+          bool opq = isOpaqueMatter(nt);
+          float v = opq ? 1.0 : 0.0;
+          occ += v * w;
+          wTotal += w;
+          grad += (-2.0 * 0.82 * diff * w) * v;
+
+          if (isLiquidType(nt)) {
+            if (nt != T_LAVA) wetNear += w;
+            if (abs(dx) <= 1 && abs(dy) <= 1) {
+              liqHere += w;
+              waterDepthHere = max(waterDepthHere, texelFetch(uPhysTex, np, 0).g);
+            }
+          }
+          if (opq && w > bestScore) {
+            bestScore = w;
+            bestType = nt;
+          }
+        }
+      }
+      occ /= max(0.001, wTotal);
+      float wetness = clamp(wetNear / max(0.001, wTotal) * 2.8, 0.0, 1.0);
+
+      float smShade = 0.5, smLife = 0.5, smTemp = uAmbient, smChg = 0.0;
+      if (bestType != T_EMPTY) {
+        float ws = 0.0, shA = 0.0, liA = 0.0, teA = 0.0, chA = 0.0;
+        for (int dy = -1; dy <= 1; dy++) {
+          for (int dx = -1; dx <= 1; dx++) {
+            ivec2 np = clamp(ic + ivec2(dx, dy), ivec2(0), ivec2(uGridSize) - ivec2(1));
+            vec4 cTex = texelFetch(uCellTex, np, 0);
+            if (int(round(cTex.r * 255.0)) == bestType) {
+              vec2 d = gp - (vec2(np) + 0.5);
+              float w = exp(-dot(d, d) * 1.15);
+              shA += cTex.g * w;
+              liA += cTex.b * w;
+              chA += decodeCharge(cTex.a) * w;
+              teA += texelFetch(uPhysTex, np, 0).r * w;
+              ws += w;
+            }
+          }
+        }
+        if (ws > 0.001) {
+          smShade = shA / ws;
+          smLife = liA / ws;
+          smTemp = teA / ws;
+          smChg = chA / ws;
+        }
+      }
+
+      float contourShift = 0.0;
+      if (bestType != T_EMPTY && !isMachined(bestType)) {
+        if (bestType == T_PLANT) {
+          contourShift = (fbm(gp * 1.8) - 0.48) * 0.26;
+        } else if (isPowderType(bestType)) {
+          contourShift = (vnoise(gp * 3.8 + smShade * 7.0) - 0.5) * 0.16;
+        } else {
+          contourShift = (fbm(gp * 1.35) - 0.5) * 0.15;
+        }
+      }
+
+      float iso = occ + contourShift - 0.47;
+      float solidCov = smoothstep(-0.075, 0.075, iso);
+
+      if (solidCov > 0.005 && bestType != T_EMPTY) {
+        vec3 alb, bumpN, selfEm;
+        float rough, metal, sss;
+        evalMaterial(bestType, gp, smShade, smLife, smTemp, wetness, smChg, alb, bumpN, rough, metal, sss, selfEm);
+
+        float edgeBevel = 1.0 - smoothstep(0.47, 0.86, occ);
+        vec2 gLen = length(grad) > 0.001 ? normalize(-grad) : vec2(0.0);
+        vec3 macroN = normalize(vec3(gLen * edgeBevel * 0.72, 1.0));
+        vec3 N = normalize(vec3(macroN.xy + bumpN.xy * 0.85, macroN.z * bumpN.z));
+        float ao = mix(0.74, 1.0, edgeBevel * 0.55 + 0.45);
+        float effSunVis = mix(max(sunVis, 0.68), sunVis, edgeBevel * 0.85);
+
+        vec3 matCol = shadePBR(alb, N, rough, metal, sss, ao, effSunVis, radLight, selfEm);
+        col = mix(col, matCol, solidCov);
+      }
+
+      vec4 entC = texture(uEntCol, vFboUv);
+      vec4 entM = texture(uEntMat, vFboUv);
+      int entMat = int(round(entM.b * 16.0));
+      if (entC.a > 0.01 && entMat != 5 && entMat != 6) {
+        vec2 en2 = entM.rg * 2.0 - 1.0;
+        float enz = sqrt(max(0.06, 1.0 - dot(en2, en2)));
+        vec3 eN = normalize(vec3(en2, enz));
+        float eTemp = entM.a * 3273.0 - 273.0;
+        float eMetal = (entMat == 2 || entMat == 10) ? 0.86 : 0.0;
+        float eRough = entMat == 9 ? 0.16 : (entMat == 2 || entMat == 10) ? 0.22 : entMat == 3 ? 0.34 : entMat == 4 ? 0.72 : 0.60;
+        vec3 eAlb = entC.rgb;
+        if (wetness > 0.05 && eMetal < 0.5 && entMat != 9) {
+          eAlb = mix(eAlb, pow(max(eAlb, vec3(0.001)), vec3(1.25)) * 0.70, wetness * 0.75);
+          eRough = mix(eRough, 0.14, wetness * 0.75);
+        }
+        if ((entMat == 8 || entMat == 9) && solidCov > 0.5) {
+          col *= (1.0 - 0.32 * (1.0 - entC.a));
+        }
+        float eSun = max(sunVis, 0.55);
+        vec3 eEm = eTemp > 420.0 ? blackbody(eTemp) * 0.82 : vec3(0.0);
+        if (entMat == 10) {
+          float sp = 0.5 + 0.5 * vnoise(gp * 3.0 + uTime * 16.0);
+          eEm += vec3(0.35, 1.45, 3.5) * (0.45 + 0.85 * sp);
+        }
+        vec3 eLit = shadePBR(eAlb, eN, eRough, eMetal, 0.0, 0.95, eSun, radLight, eEm);
+        col = mix(col, eLit, entC.a);
+      }
+
+      if (liqHere > 0.25) {
+        float caust = calcCaustics(gp, uTime);
+        float dFade = exp(-waterDepthHere * 0.022);
+        vec3 cLight = (uEnv == 1 ? vec3(0.52, 0.68, 0.78) : vec3(0.36, 0.48, 0.58)) * caust * sunVis * dFade;
+        col += col * cLight * clamp(liqHere, 0.0, 1.0);
+      }
+
+      oColor = vec4(col * uHdrScale, 1.0);
+    }
+  `;
+
+  // 透過・流体・気体・炎コンポジットシェーダー
+  const FS_SCENE = `#version 300 es
+    precision highp float;
+    precision highp int;
+    in vec2 vFboUv;
+    in vec2 vSimUv;
+    uniform sampler2D uOpaqueTex;
+    uniform sampler2D uCellTex;
+    uniform sampler2D uPhysTex;
+    uniform sampler2D uAirTex;
+    uniform sampler2D uLightTex;
+    uniform sampler2D uEntCol;
+    uniform sampler2D uEntMat;
+    uniform vec2 uGridSize;
+    uniform float uTime;
+    uniform float uAmbient;
+    uniform float uHdrScale;
+    uniform int uEnv;
+    out vec4 oScene;
+
+    ${GLSL_IDS}
+    ${GLSL_NOISE}
+    ${GLSL_MAT_CLASS}
+
+    vec3 envReflection(vec3 R) {
+      float up = clamp(0.5 - 0.65 * R.y, 0.0, 1.0);
+      if (uEnv == 1) {
+        vec3 skyTop = vec3(0.16, 0.40, 0.82);
+        vec3 skyHor = vec3(0.75, 0.86, 0.96);
+        vec3 gnd = vec3(0.06, 0.08, 0.09);
+        return R.y < 0.15 ? mix(skyHor, skyTop, up) : mix(skyHor * 0.45, gnd, clamp(R.y, 0.0, 1.0));
+      }
+      if (uEnv == 2) {
+        float strip = smoothstep(0.55, 0.88, up) * exp(-pow(R.x * 2.2, 2.0));
+        return vec3(0.025, 0.03, 0.04) + vec3(0.42, 0.48, 0.58) * strip;
+      }
+      float softbox = smoothstep(0.35, 0.82, up) * smoothstep(0.95, 0.25, abs(R.x));
+      return mix(vec3(0.055, 0.062, 0.075), vec3(0.88, 0.92, 0.98), softbox * 0.82 + up * 0.18);
+    }
+
+    vec3 sampleOpaque(vec2 fboUv) {
+      return texture(uOpaqueTex, clamp(fboUv, vec2(0.002), vec2(0.998))).rgb / uHdrScale;
+    }
+
+    void main() {
+      vec2 gp = vSimUv * uGridSize;
+      ivec2 ic = clamp(ivec2(floor(gp)), ivec2(0), ivec2(uGridSize) - ivec2(1));
+
+      vec4 lightSample = texture(uLightTex, vFboUv);
+      vec3 radLight = lightSample.rgb / uHdrScale;
+      float sunVis = lightSample.a;
+
+      vec4 physSmooth = texture(uPhysTex, vSimUv);
+      vec4 airSmooth = texture(uAirTex, vSimUv);
+
+      float heatDelta = max(0.0, physSmooth.r - (uAmbient + 32.0));
+      float shimmerAmp = clamp(heatDelta / 550.0, 0.0, 1.0) * 0.0042;
+      vec2 baseFboUv = vFboUv;
+      if (shimmerAmp > 0.00005) {
+        float sx = vnoise(gp * 0.65 + vec2(0.0, uTime * 5.2)) - 0.5;
+        float sy = vnoise(gp * 0.65 + vec2(13.7, uTime * 6.1)) - 0.5;
+        baseFboUv += vec2(sx, sy * 1.4) * shimmerAmp;
+      }
+
+      float refOcc = 0.0, liqOcc = 0.0, fireOcc = 0.0, smokeOcc = 0.0, steamOcc = 0.0, gasOcc = 0.0, solidWallNear = 0.0;
+      float wNormSum = 0.0;
+      vec2 refGrad = vec2(0.0), liqGrad = vec2(0.0);
+      int bestRefType = T_EMPTY, bestLiqType = T_EMPTY;
+      float bestRefW = -1.0, bestLiqW = -1.0;
+      vec2 liqVelAcc = vec2(0.0);
+      float liqTempAcc = 0.0, liqDepthAcc = 0.0, liqShadeAcc = 0.0, liqWeightAcc = 0.0;
+      float fireLifeAcc = 0.0, fireWAcc = 0.0;
+
+      for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+          ivec2 np = clamp(ic + ivec2(dx, dy), ivec2(0), ivec2(uGridSize) - ivec2(1));
+          vec2 center = vec2(np) + 0.5;
+          vec2 diff = gp - center;
+          float d2 = dot(diff, diff);
+          float w = exp(-d2 * 0.78);
+          wNormSum += w;
+
+          vec4 cTex = texelFetch(uCellTex, np, 0);
+          vec4 pTex = texelFetch(uPhysTex, np, 0);
+          int nt = int(round(cTex.r * 255.0));
+
+          if (isOpaqueMatter(nt)) {
+            solidWallNear += w;
+          } else if (isRefractSolid(nt)) {
+            refOcc += w;
+            refGrad += (-2.0 * 0.78 * diff * w);
+            if (w > bestRefW) { bestRefW = w; bestRefType = nt; }
+          } else if (isLiquidType(nt)) {
+            vec2 lv = pTex.ba;
+            float sp = length(lv);
+            float wLiq = w;
+            if (sp > 0.65) {
+              vec2 dir = lv / sp;
+              float along = dot(diff, dir);
+              float perp = dot(diff, vec2(-dir.y, dir.x));
+              float stretch = clamp(1.0 + sp * 0.32, 1.0, 2.3);
+              float d2Aniso = (along * along) / (stretch * stretch) + (perp * perp) * 1.25;
+              wLiq = max(w * 0.85, exp(-d2Aniso * 0.85));
+            }
+            liqOcc += wLiq;
+            liqGrad += (-2.0 * 0.78 * diff * wLiq);
+            liqVelAcc += lv * wLiq;
+            liqTempAcc += pTex.r * wLiq;
+            liqDepthAcc += pTex.g * wLiq;
+            liqShadeAcc += cTex.g * wLiq;
+            liqWeightAcc += wLiq;
+            if (wLiq > bestLiqW) { bestLiqW = wLiq; bestLiqType = nt; }
+          } else if (nt == T_FIRE) {
+            float wf = exp(-d2 * 0.52);
+            fireOcc += wf * (0.45 + 0.75 * cTex.b);
+            fireLifeAcc += cTex.b * wf;
+            fireWAcc += wf;
+          } else if (nt == T_SMOKE) {
+            smokeOcc += exp(-d2 * 0.44) * (0.35 + 0.75 * cTex.b);
+          } else if (nt == T_STEAM) {
+            steamOcc += exp(-d2 * 0.46);
+          } else if (nt == T_GAS) {
+            gasOcc += exp(-d2 * 0.45);
+          }
+
+          if ((nt == T_LN2 || nt == T_COOLER) && pTex.r < -90.0) {
+            steamOcc += exp(-d2 * 0.48) * 0.42;
+          }
+        }
+      }
+
+      refOcc /= wNormSum;
+      liqOcc /= wNormSum;
+      solidWallNear /= wNormSum;
+
+      if (liqOcc > 0.16 && solidWallNear > 0.15) {
+        liqOcc += solidWallNear * 0.18;
+      }
+
+      float gasDensity = clamp(gasOcc / wNormSum * 2.2, 0.0, 1.0);
+      if (gasDensity > 0.02) {
+        vec2 gOff = vec2(vnoise(gp * 0.8 + uTime * 1.8) - 0.5, vnoise(gp * 0.8 - uTime * 2.1) - 0.5);
+        baseFboUv += gOff * gasDensity * 0.0055;
+      }
+
+      vec3 col = sampleOpaque(baseFboUv);
+
+      vec3 V = vec3(0.0, 0.0, 1.0);
+      vec3 L = uEnv == 1 ? normalize(vec3(-0.38, -0.62, 0.68)) : normalize(vec3(-0.32, -0.58, 0.75));
+      vec3 sunCol = uEnv == 1 ? vec3(1.55, 1.42, 1.22) : uEnv == 2 ? vec3(0.55, 0.60, 0.70) : vec3(1.32, 1.30, 1.28);
+
+      float refShift = bestRefType == T_ICE ? (fbm(gp * 1.6) - 0.5) * 0.12 : bestRefType == T_BGLASS ? (vnoise(gp * 4.5) - 0.5) * 0.18 : 0.0;
+      float refCov = smoothstep(0.42, 0.54, refOcc + refShift);
+      if (refCov > 0.01 && bestRefType != T_EMPTY) {
+        float edgeF = 1.0 - smoothstep(0.45, 0.88, refOcc);
+        vec2 gDir = length(refGrad) > 0.001 ? normalize(-refGrad) : vec2(0.0, -1.0);
+        vec3 rN = normalize(vec3(gDir * (0.28 + 0.65 * edgeF), 1.0));
+
+        if (bestRefType == T_BGLASS) {
+          vec2 fn = hash22(floor(gp * 2.6)) - 0.5;
+          rN = normalize(vec3(rN.xy + fn * 1.15, 0.85));
+        } else if (bestRefType == T_ICE) {
+          vec2 w = worley(gp * 0.65);
+          rN = normalize(vec3(rN.xy + (w - 0.45) * 0.55, 0.92));
+        }
+
+        vec2 refOff = -rN.xy * (bestRefType == T_ICE ? 0.016 : 0.013);
+        vec3 refracted = vec3(
+          sampleOpaque(baseFboUv + refOff * 1.08).r,
+          sampleOpaque(baseFboUv + refOff).g,
+          sampleOpaque(baseFboUv + refOff * 0.92).b
+        );
+
+        vec3 tint = bestRefType == T_ICE ? vec3(0.76, 0.90, 0.99) : vec3(0.90, 0.97, 0.96);
+        float internalCrack = bestRefType == T_ICE ? smoothstep(0.11, 0.0, abs(worley(gp * 0.65).y - worley(gp * 0.65).x)) * 0.28 : 0.0;
+        vec3 bodyGlass = refracted * tint + vec3(0.75, 0.88, 0.98) * internalCrack * (0.4 + 0.6 * sunVis);
+
+        float fres = 0.05 + 0.95 * pow(1.0 - max(0.0, dot(rN, V)), 4.2);
+        vec3 refl = envReflection(reflect(-V, rN));
+        vec3 H = normalize(L + V);
+        float spec = pow(max(0.0, dot(rN, H)), bestRefType == T_ICE ? 96.0 : 180.0) * (bestRefType == T_BGLASS ? 2.4 : 1.85);
+        vec3 glassOut = mix(bodyGlass, refl, clamp(fres * 0.68 + edgeF * 0.22, 0.0, 0.85))
+                      + sunCol * spec * sunVis + radLight * (0.12 + 0.22 * edgeF);
+        col = mix(col, glassOut, refCov);
+      }
+
+      vec4 entC = texture(uEntCol, vFboUv);
+      vec4 entM = texture(uEntMat, vFboUv);
+      int entMat = int(round(entM.b * 16.0));
+      if (entC.a > 0.01 && (entMat == 5 || entMat == 6)) {
+        vec2 en2 = entM.rg * 2.0 - 1.0;
+        float enz = sqrt(max(0.08, 1.0 - dot(en2, en2)));
+        vec3 eN = normalize(vec3(en2, enz));
+        vec2 rOff = -eN.xy * (entMat == 5 ? 0.018 : 0.015);
+        vec3 refr = vec3(
+          sampleOpaque(baseFboUv + rOff * 1.08).r,
+          sampleOpaque(baseFboUv + rOff).g,
+          sampleOpaque(baseFboUv + rOff * 0.92).b
+        );
+        vec3 tint = entMat == 5 ? mix(vec3(0.70, 0.86, 0.98), entC.rgb, 0.32) : vec3(0.89, 0.97, 0.96);
+        float fres = 0.06 + 0.94 * pow(1.0 - max(0.0, dot(eN, V)), 4.0);
+        vec3 refl = envReflection(reflect(-V, eN));
+        float spec = pow(max(0.0, dot(eN, normalize(L + V))), entMat == 5 ? 90.0 : 190.0) * 1.9;
+        vec3 gBox = mix(refr * tint, refl, clamp(fres * 0.65, 0.0, 0.82)) + sunCol * spec * sunVis + radLight * 0.18;
+        col = mix(col, gBox, entC.a);
+      }
+
+      int centerType = int(round(texelFetch(uCellTex, ic, 0).r * 255.0));
+      bool occludedBySolid = isOpaqueMatter(centerType) || isRefractSolid(centerType);
+      float liqCov = occludedBySolid ? 0.0 : smoothstep(0.39, 0.49, liqOcc);
+
+      if (liqCov > 0.005 && bestLiqType != T_EMPTY) {
+        float invW = 1.0 / max(0.001, liqWeightAcc);
+        vec2 lVel = liqVelAcc * invW;
+        float lSpd = length(lVel);
+        float lTemp = liqTempAcc * invW;
+        float lDepth = max(0.0, liqDepthAcc * invW);
+        float lShade = liqShadeAcc * invW;
+
+        if (bestLiqType == T_LAVA) {
+          vec2 flowP = gp * 0.34 - lVel * 0.15 + vec2(sin(uTime * 0.25) * 0.3, uTime * 0.12);
+          vec2 w = worley(flowP * 1.35 + fbm(flowP) * 0.85);
+          float crack = smoothstep(0.24, 0.02, w.y - w.x);
+          float hotFactor = clamp((lTemp - 900.0) / 680.0, 0.05, 1.25);
+          float magmaShow = clamp(crack * (0.65 + 0.55 * hotFactor) + pow(hotFactor, 2.2) * 0.42, 0.0, 1.2);
+          vec3 crustCol = vec3(0.045, 0.038, 0.036) * (0.8 + 0.4 * fbm(flowP * 4.0));
+          vec3 magmaCol = mix(vec3(2.2, 0.28, 0.02), vec3(5.4, 2.4, 0.48), clamp(magmaShow * hotFactor, 0.0, 1.0));
+          float surfEdge = 1.0 - smoothstep(0.44, 0.82, liqOcc);
+          vec3 lavaOut = mix(crustCol + vec3(0.55, 0.06, 0.01) * hotFactor, magmaCol, magmaShow);
+          lavaOut += vec3(1.2, 0.35, 0.05) * surfEdge * hotFactor;
+          col = mix(col, lavaOut, liqCov);
+        } else {
+          float surfBand = 1.0 - smoothstep(0.43, 0.84, liqOcc);
+          vec2 gDir = length(liqGrad) > 0.0005 ? normalize(-liqGrad) : vec2(0.0, -1.0);
+
+          float ripAmp = (0.045 + min(0.18, lSpd * 0.045) + min(0.08, length(airSmooth.gb) * 0.012)) * (0.35 + 0.65 * surfBand);
+          vec2 wp = gp * 0.75 - lVel * uTime * 0.6;
+          float r1 = vnoise(wp + vec2(uTime * 2.4, -uTime * 1.6));
+          float r2 = vnoise(wp * 1.9 - vec2(uTime * 3.1, uTime * 2.1));
+          vec2 waveN = vec2((r1 - 0.5) + (r2 - 0.5) * 0.6, (r2 - 0.5) - (r1 - 0.5) * 0.5) * ripAmp * 3.2;
+
+          vec3 lN = normalize(vec3(gDir * surfBand * 0.78 + waveN, 1.0));
+
+          vec3 sigma = vec3(0.026, 0.0082, 0.0030);
+          vec3 inScatter = vec3(0.022, 0.092, 0.148);
+          float iorScale = 0.017;
+          float specPow = 165.0;
+
+          if (bestLiqType == T_SALTWATER) {
+            sigma = vec3(0.030, 0.0095, 0.0048);
+            inScatter = vec3(0.028, 0.108, 0.142);
+          } else if (bestLiqType == T_OIL) {
+            sigma = vec3(0.018, 0.036, 0.145);
+            inScatter = vec3(0.095, 0.065, 0.010);
+            iorScale = 0.020;
+            specPow = 210.0;
+          } else if (bestLiqType == T_ACID) {
+            sigma = vec3(0.055, 0.006, 0.068);
+            inScatter = vec3(0.055, 0.25, 0.026);
+          } else if (bestLiqType == T_LN2) {
+            sigma = vec3(0.008, 0.004, 0.002);
+            inScatter = vec3(0.065, 0.115, 0.175);
+            iorScale = 0.012;
+          } else if (bestLiqType == T_NITRO) {
+            sigma = vec3(0.022, 0.014, 0.075);
+            inScatter = vec3(0.10, 0.125, 0.024);
+            iorScale = 0.019;
+          }
+
+          vec2 liqRefOff = -lN.xy * iorScale * (0.45 + 0.55 * min(1.0, liqOcc));
+          vec3 behind = sampleOpaque(baseFboUv + liqRefOff);
+          behind = mix(behind, col, refCov * 0.65);
+
+          float optDepth = 2.8 + lDepth * 0.72 + clamp((liqOcc - 0.45) * 7.5, 0.0, 4.8);
+          vec3 trans = exp(-sigma * optDepth);
+          vec3 ambientLit = (uEnv == 1 ? vec3(0.92, 0.98, 1.06) : uEnv == 2 ? vec3(0.32, 0.36, 0.45) : vec3(0.84, 0.90, 0.98)) * (0.48 + 0.52 * sunVis) + radLight * 0.88;
+          vec3 bodyLiq = behind * trans + inScatter * ambientLit * (1.0 - trans);
+
+          vec3 refl = envReflection(reflect(-V, lN));
+          if (bestLiqType == T_OIL && surfBand > 0.15) {
+            float irid = sin(gp.x * 0.45 + gp.y * 0.3 + r1 * 5.0) * 0.5 + 0.5;
+            vec3 rainbow = mix(vec3(0.9, 0.5, 1.1), vec3(0.5, 1.05, 0.85), irid);
+            refl *= mix(vec3(1.0), rainbow, 0.28 * surfBand);
+          }
+
+          float topMeniscus = clamp(-gDir.y, 0.0, 1.0) * smoothstep(0.66, 0.43, liqOcc);
+          float fres = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(lN, V)), 4.2);
+          float fresMix = clamp(fres * (0.45 + 0.55 * surfBand) + surfBand * 0.18 + topMeniscus * 0.38, 0.0, 0.90);
+          vec3 liqCol = mix(bodyLiq, refl + radLight * 0.25, fresMix);
+
+          float meniscusRim = smoothstep(0.58, 0.44, liqOcc) * smoothstep(0.39, 0.45, liqOcc);
+          float spec = pow(max(0.0, dot(lN, normalize(L + V))), specPow) * 2.5;
+          liqCol += sunCol * spec * sunVis + envReflection(vec3(0.0, -0.85, 0.52)) * (meniscusRim * 0.42 + topMeniscus * 0.24);
+
+          float boilFoam = (bestLiqType == T_WATER || bestLiqType == T_SALTWATER) ? smoothstep(88.0, 104.0, lTemp) * 0.55 : 0.0;
+          float acidFizz = bestLiqType == T_ACID ? 0.24 : 0.0;
+          float speedFoam = smoothstep(0.85, 4.2, lSpd) * 0.72;
+          float bubbleTex = vnoise(gp * 3.6 - lVel * uTime * 0.9 + lShade * 11.0);
+          float microBub = smoothstep(0.62, 0.88, hash12(floor(gp * 2.8 - lVel * uTime * 0.5)));
+          float foamAmt = clamp((speedFoam + boilFoam + acidFizz) * (0.45 + 0.75 * bubbleTex) + microBub * (speedFoam * 0.5 + boilFoam), 0.0, 0.88);
+          if (foamAmt > 0.01) {
+            vec3 foamTint = bestLiqType == T_ACID ? vec3(0.75, 0.98, 0.65) : bestLiqType == T_OIL ? vec3(0.85, 0.76, 0.48) : vec3(0.88, 0.93, 0.98);
+            vec3 foamLit = foamTint * ((uEnv == 2 ? 0.35 : 0.82) * (0.55 + 0.45 * sunVis) + radLight * 0.65);
+            liqCol = mix(liqCol, foamLit, foamAmt);
+          }
+
+          col = mix(col, liqCol, liqCov);
+        }
+      }
+
+      if (!occludedBySolid) {
+        if (gasDensity > 0.02) {
+          float gCloud = fbm(gp * 0.45 + vec2(uTime * 0.35, -uTime * 0.55));
+          vec3 gasCol = vec3(0.32, 0.40, 0.18) * (0.45 + 0.55 * sunVis) + radLight * 0.35;
+          col = mix(col, gasCol, clamp(gasDensity * (0.12 + 0.18 * gCloud), 0.0, 0.28));
+        }
+
+        float smk = clamp((smokeOcc / wNormSum) * 2.35, 0.0, 1.0);
+        if (smk > 0.01) {
+          vec2 sp = gp * 0.32 + vec2(airSmooth.g * 0.08, -uTime * 0.85);
+          float billow = fbm(sp) * 0.65 + fbm(sp * 2.3 + 7.1) * 0.35;
+          float smkAlpha = clamp(smoothstep(0.08, 0.72, smk * (0.52 + 0.78 * billow)), 0.0, 0.90);
+          vec3 smkBase = (uEnv == 1 ? vec3(0.16, 0.17, 0.19) : vec3(0.075, 0.078, 0.086)) * (0.42 + 0.65 * billow) * (0.5 + 0.5 * sunVis);
+          vec3 smkLit = smkBase + radLight * (0.52 + 0.35 * (1.0 - billow));
+          col = mix(col, smkLit, smkAlpha);
+        }
+
+        float stm = clamp((steamOcc / wNormSum) * 2.15, 0.0, 1.0);
+        if (stm > 0.01) {
+          vec2 vp = gp * 0.38 + vec2(sin(uTime * 0.4) * 0.4, -uTime * 1.15);
+          float wisp = fbm(vp) * 0.65 + vnoise(vp * 2.6) * 0.35;
+          float stmAlpha = clamp(smoothstep(0.06, 0.78, stm * (0.45 + 0.82 * wisp)), 0.0, 0.78);
+          vec3 stmCol = (uEnv == 1 ? vec3(0.92, 0.95, 0.99) : uEnv == 2 ? vec3(0.32, 0.36, 0.42) : vec3(0.76, 0.80, 0.86))
+                      * (0.55 + 0.45 * sunVis) + radLight * 0.65;
+          col = mix(col, stmCol, stmAlpha);
+        }
+
+        float fir = (fireOcc / wNormSum) * 2.8;
+        if (fir > 0.02) {
+          vec2 fp = vec2(gp.x * 0.55, gp.y * 0.38 + uTime * 5.8);
+          float warp = fbm(fp * 1.4) - 0.5;
+          float turb = fbm(fp + vec2(warp * 2.2, uTime * 2.4));
+          float detail = vnoise(fp * 3.4 - vec2(warp * 1.5, uTime * 4.0));
+          float flame = clamp(fir * (0.42 + 0.88 * turb + 0.32 * detail) - 0.14, 0.0, 1.8);
+
+          if (flame > 0.01) {
+            float fLife = fireWAcc > 0.001 ? fireLifeAcc / fireWAcc : 0.5;
+            float core = clamp(flame * (0.65 + 0.55 * fLife), 0.0, 1.5);
+            vec3 cOuter = vec3(1.8, 0.14, 0.01);
+            vec3 cMid   = vec3(4.6, 1.35, 0.12);
+            vec3 cInner = vec3(8.5, 6.8, 3.4);
+            vec3 fireHdr = core < 0.65 ? mix(cOuter, cMid, core / 0.65) : mix(cMid, cInner, clamp((core - 0.65) / 0.75, 0.0, 1.0));
+            float fAlpha = clamp(smoothstep(0.0, 0.55, flame), 0.0, 0.94);
+            col = mix(col, col * 0.25 + fireHdr, fAlpha);
+          }
+
+          vec2 spCell = floor(gp * 1.6 + vec2(sin(uTime * 2.0 + gp.y * 0.2) * 1.2, uTime * 9.5));
+          float spark = smoothstep(0.986, 0.999, hash12(spCell)) * clamp(fir, 0.0, 1.0);
+          col += vec3(6.5, 3.2, 0.8) * spark;
+        }
+      }
+
+      oScene = vec4(max(col, vec3(0.0)) * uHdrScale, 1.0);
+    }
+  `;
+
+  const FS_BLOOM_PRE = `#version 300 es
+    precision highp float;
+    in vec2 vFboUv;
+    in vec2 vSimUv;
+    uniform sampler2D uSceneTex;
+    uniform float uHdrScale;
+    out vec4 oBloom;
+    void main() {
+      vec3 c = texture(uSceneTex, vFboUv).rgb / uHdrScale;
+      float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float knee = smoothstep(0.72, 1.85, lum);
+      vec3 hi = max(c - vec3(0.68), vec3(0.0)) * (0.45 + 0.55 * knee);
+      oBloom = vec4(hi * uHdrScale, 1.0);
+    }
+  `;
+
+  const FS_BLOOM_BLUR = `#version 300 es
+    precision highp float;
+    in vec2 vFboUv;
+    in vec2 vSimUv;
+    uniform sampler2D uTex;
+    uniform vec2 uDir;
+    out vec4 oBlur;
+    void main() {
+      vec3 s = texture(uTex, vFboUv).rgb * 0.227027;
+      s += texture(uTex, vFboUv + uDir * 1.384615).rgb * 0.316216;
+      s += texture(uTex, vFboUv - uDir * 1.384615).rgb * 0.316216;
+      s += texture(uTex, vFboUv + uDir * 3.230769).rgb * 0.070270;
+      s += texture(uTex, vFboUv - uDir * 3.230769).rgb * 0.070270;
+      oBlur = vec4(s, 1.0);
+    }
+  `;
+
+  const FS_FINAL = `#version 300 es
+    precision highp float;
+    precision highp int;
+    in vec2 vFboUv;
+    in vec2 vSimUv;
+    uniform sampler2D uSceneTex;
+    uniform sampler2D uBloomTex;
+    uniform sampler2D uCellTex;
+    uniform sampler2D uPhysTex;
+    uniform sampler2D uAirTex;
+    uniform sampler2D uEntCol;
+    uniform sampler2D uEntMat;
+    uniform vec2 uGridSize;
+    uniform float uHdrScale;
+    uniform float uTime;
+    uniform int uMode;
+    out vec4 oFrag;
+
+    ${GLSL_NOISE}
+
+    vec3 aces(vec3 x) {
+      const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+      return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+    }
+
+    vec3 tempPalette(float T) {
+      if (T <= -273.0) return vec3(200.0, 0.0, 255.0) / 255.0;
+      if (T < -150.0) return mix(vec3(200.0, 0.0, 255.0), vec3(90.0, 0.0, 255.0), (T + 273.0) / 123.0) / 255.0;
+      if (T < -40.0)  return mix(vec3(90.0, 0.0, 255.0), vec3(0.0, 80.0, 255.0), (T + 150.0) / 110.0) / 255.0;
+      if (T < 0.0)    return mix(vec3(0.0, 80.0, 255.0), vec3(0.0, 200.0, 230.0), (T + 40.0) / 40.0) / 255.0;
+      if (T < 22.0)   return mix(vec3(0.0, 200.0, 230.0), vec3(15.0, 15.0, 20.0), T / 22.0) / 255.0;
+      if (T < 60.0)   return mix(vec3(15.0, 15.0, 20.0), vec3(0.0, 170.0, 40.0), (T - 22.0) / 38.0) / 255.0;
+      if (T < 100.0)  return mix(vec3(0.0, 170.0, 40.0), vec3(170.0, 220.0, 0.0), (T - 60.0) / 40.0) / 255.0;
+      if (T < 300.0)  return mix(vec3(170.0, 220.0, 0.0), vec3(255.0, 150.0, 0.0), (T - 100.0) / 200.0) / 255.0;
+      if (T < 800.0)  return mix(vec3(255.0, 150.0, 0.0), vec3(255.0, 30.0, 0.0), (T - 300.0) / 500.0) / 255.0;
+      return mix(vec3(255.0, 30.0, 0.0), vec3(255.0, 255.0, 255.0), clamp((T - 800.0) / 1200.0, 0.0, 1.0)) / 255.0;
+    }
+
+    void main() {
+      vec3 hdr = texture(uSceneTex, vFboUv).rgb / uHdrScale;
+      vec3 bloom = texture(uBloomTex, vFboUv).rgb / uHdrScale;
+      vec3 ldr = pow(aces((hdr + bloom * 0.42) * 1.06), vec3(1.0 / 2.2));
+
+      if (uMode == 1) {
+        float T = texture(uPhysTex, vSimUv).r;
+        ivec2 gp = clamp(ivec2(vSimUv * uGridSize), ivec2(0), ivec2(uGridSize) - ivec2(1));
+        int ct = int(round(texelFetch(uCellTex, gp, 0).r * 255.0));
+        vec4 entC = texture(uEntCol, vFboUv);
+        if (entC.a > 0.25) {
+          float eT = texture(uEntMat, vFboUv).a * 3273.0 - 273.0;
+          T = mix(T, eT, entC.a);
+        }
+        vec3 th = tempPalette(T);
+        float relief = dot(ldr, vec3(0.299, 0.587, 0.114));
+        float emptyDim = (ct == 0 && entC.a < 0.1) ? 0.58 : 1.0;
+        ldr = th * emptyDim * (0.78 + 0.36 * relief);
+      } else if (uMode == 2) {
+        vec4 air = texture(uAirTex, vSimUv);
+        vec4 phy = texture(uPhysTex, vSimUv);
+        ivec2 gp = clamp(ivec2(vSimUv * uGridSize), ivec2(0), ivec2(uGridSize) - ivec2(1));
+        vec4 cell = texelFetch(uCellTex, gp, 0);
+        bool hasHydro = mod(floor(cell.a * 255.0 + 0.5), 2.0) > 0.5;
+        float p = hasHydro ? (air.r + phy.g * 0.04) : air.r;
+        vec3 pCol = p >= 0.0 ? vec3(1.0, 0.22, 0.04) * clamp(p / 14.0, 0.0, 1.2)
+                             : vec3(0.05, 0.42, 1.0) * clamp(-p / 14.0, 0.0, 1.2);
+        float iso5 = exp(-abs(abs(p) - 5.0) * 6.0) * step(4.2, abs(p)) * 0.35;
+        ldr = ldr * 0.46 + pCol * 0.72 + vec3(iso5);
+      } else if (uMode == 3) {
+        vec2 wv = texture(uAirTex, vSimUv).gb;
+        float m = length(wv);
+        vec2 flowUv = vSimUv * uGridSize * 0.45 - wv * uTime * 0.35;
+        float streak = vnoise(flowUv);
+        ldr = ldr * 0.50 + vec3(0.08, 0.88, 0.42) * clamp(m * 0.11, 0.0, 0.95) * (0.65 + 0.5 * streak);
+      } else if (uMode == 4) {
+        ivec2 gp = clamp(ivec2(vSimUv * uGridSize), ivec2(0), ivec2(uGridSize) - ivec2(1));
+        vec4 cell = texelFetch(uCellTex, gp, 0);
+        float chg = decodeCharge(cell.a);
+        vec4 entC = texture(uEntCol, vFboUv);
+        if (entC.a > 0.25 && int(round(texture(uEntMat, vFboUv).b * 16.0)) == 10) {
+          chg = max(chg, 0.9);
+        }
+        vec3 eCol = chg < 0.45
+          ? mix(vec3(0.04, 0.05, 0.14), vec3(0.15, 0.55, 1.0), chg / 0.45)
+          : mix(vec3(0.15, 0.55, 1.0), vec3(0.92, 0.98, 1.0), clamp((chg - 0.45) / 0.55, 0.0, 1.0));
+        float pulse = 0.82 + 0.25 * sin(uTime * 16.0 - float(gp.x + gp.y) * 0.4);
+        ldr = ldr * 0.26 + eCol * smoothstep(0.02, 0.18, chg) * pulse + bloom * 0.55;
+      }
+
+      float dither = (hash12(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0;
+      oFrag = vec4(clamp(ldr + dither, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  function compile(name, type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(sh) || 'unknown error';
+      lastErr = `${name} shader: ${log.split('\n')[0]}`;
+      console.error('Shader compile error [' + name + ']:', log);
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  }
+
+  function link(name, vsSrc, fsSrc) {
+    const vs = compile(name + '.vs', gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(name + '.fs', gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      const log = gl.getProgramInfoLog(p) || 'unknown error';
+      lastErr = `${name} link: ${log.split('\n')[0]}`;
+      console.error('Program link error [' + name + ']:', log);
+      gl.deleteProgram(p);
+      return null;
+    }
+    const u = {};
+    const nu = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < nu; i++) {
+      const info = gl.getActiveUniform(p, i);
+      u[info.name] = gl.getUniformLocation(p, info.name);
+    }
+    return { p, u };
+  }
+
+  function makeTex(w, h, internalFormat, format, typeEnum, filter) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, typeEnum, null);
+    return t;
+  }
+
+  function makeFBO(w, h, useHdr) {
+    const internalFormat = (useHdr && hasFloatFBO) ? gl.RGBA16F : gl.RGBA8;
+    const typeEnum = (useHdr && hasFloatFBO) ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+    const tex = makeTex(w, h, internalFormat, gl.RGBA, typeEnum, gl.LINEAR);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) return null;
+    return { fbo, tex, w, h };
+  }
+
+  function makeEntFBO(w, h) {
+    const cTex = makeTex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+    const mTex = makeTex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cTex, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, mTex, 0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) return null;
+    return { fbo, cTex, mTex, w, h };
+  }
+
+  function destroyResolutionFBOs() {
+    const delF = f => { if (!f) return; gl.deleteFramebuffer(f.fbo); if (f.tex) gl.deleteTexture(f.tex); if (f.cTex) gl.deleteTexture(f.cTex); if (f.mTex) gl.deleteTexture(f.mTex); };
+    delF(fboEnt); delF(fboOpaque); delF(fboScene); delF(fboBloomA); delF(fboBloomB);
+  }
+
+  function allocResolutionFBOs(w, h) {
+    destroyResolutionFBOs();
+    rw = w; rh = h;
+    glCanvas.width = rw;
+    glCanvas.height = rh;
+    fboEnt = makeEntFBO(rw, rh);
+    fboOpaque = makeFBO(rw, rh, true);
+    fboScene = makeFBO(rw, rh, true);
+    const bw = Math.max(120, rw >> 1), bh = Math.max(80, rh >> 1);
+    fboBloomA = makeFBO(bw, bh, true);
+    fboBloomB = makeFBO(bw, bh, true);
+    if (!(fboEnt && fboOpaque && fboScene && fboBloomA && fboBloomB)) {
+      if (hasFloatFBO) {
+        hasFloatFBO = false;
+        hdrScale = 0.16;
+        return allocResolutionFBOs(w, h);
+      }
+      lastErr = 'FBO allocation failed';
+      return false;
+    }
+    return true;
+  }
+
+  function init() {
+    lastErr = '';
+    try {
+      gl = glCanvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    } catch (e) { gl = null; lastErr = String(e); }
+    if (!gl) {
+      if (!lastErr) lastErr = 'WebGL2 context unavailable';
+      return false;
+    }
+
+    hasFloatFBO = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    hdrScale = hasFloatFBO ? 1.0 : 0.16;
+
+    progEnt = link('ent', VS_ENT, FS_ENT);
+    progArc = link('arc', VS_ARC, FS_ARC);
+    progLightSeed = link('lightSeed', VS_QUAD, FS_LIGHT_SEED);
+    progLightProp = link('lightProp', VS_QUAD, FS_LIGHT_PROP);
+    progOpaque = link('opaque', VS_QUAD, FS_OPAQUE);
+    progScene = link('scene', VS_QUAD, FS_SCENE);
+    progBloomPre = link('bloomPre', VS_QUAD, FS_BLOOM_PRE);
+    progBloomBlur = link('bloomBlur', VS_QUAD, FS_BLOOM_BLUR);
+    progFinal = link('final', VS_QUAD, FS_FINAL);
+    if (!progEnt || !progArc || !progLightSeed || !progLightProp || !progOpaque || !progScene || !progBloomPre || !progBloomBlur || !progFinal) {
+      return false;
+    }
+
+    quadVao = gl.createVertexArray();
+    gl.bindVertexArray(quadVao);
+    const qBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    entVao = gl.createVertexArray();
+    gl.bindVertexArray(entVao);
+    entVbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, entVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, entBuf.byteLength, gl.DYNAMIC_DRAW);
+    const strideBytes = ENT_FLOATS * 4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, strideBytes, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, strideBytes, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, strideBytes, 16);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, strideBytes, 24);
+    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, strideBytes, 40);
+
+    arcVao = gl.createVertexArray();
+    gl.bindVertexArray(arcVao);
+    arcVbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, arcVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, arcBuf.byteLength, gl.DYNAMIC_DRAW);
+    const arcStride = ARC_FLOATS * 4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, arcStride, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, arcStride, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, arcStride, 16);
+    gl.bindVertexArray(null);
+
+    texCell = makeTex(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST);
+    texPhys = makeTex(W, H, gl.RGBA16F, gl.RGBA, gl.FLOAT, gl.LINEAR);
+    texAir = makeTex(AW, AH, gl.RGBA16F, gl.RGBA, gl.FLOAT, gl.LINEAR);
+
+    fboLightA = makeFBO(W, H, true);
+    fboLightB = makeFBO(W, H, true);
+    if (!fboLightA || !fboLightB) {
+      hasFloatFBO = false;
+      hdrScale = 0.16;
+      fboLightA = makeFBO(W, H, false);
+      fboLightB = makeFBO(W, H, false);
+    }
+
+    if (!allocResolutionFBOs(960, 640)) return false;
+    ready = true;
+    return true;
+  }
+
+  function resize(cssWidth) {
+    if (!ready) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const targetW = Math.max(720, Math.min(1440, Math.round((cssWidth * dpr) / 6) * 6));
+    const targetH = Math.round(targetW * (H / W));
+    if (Math.abs(targetW - rw) >= 24) {
+      allocResolutionFBOs(targetW, targetH);
     }
   }
-  octx.putImageData(img, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(off, 0, 0, W * SCALE, H * SCALE);
+
+  function ensureEntCap(addVerts) {
+    const need = (entVertCount + addVerts) * ENT_FLOATS;
+    if (need <= entBuf.length) return;
+    const next = new Float32Array(Math.max(need * 2, entBuf.length * 2));
+    next.set(entBuf);
+    entBuf = next;
+    gl.bindBuffer(gl.ARRAY_BUFFER, entVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, entBuf.byteLength, gl.DYNAMIC_DRAW);
+  }
+
+  function pushVert(wx, wy, lx, ly, ex, ey, sh, ang, mat, tempC, r, g, b, seedPack) {
+    let o = entVertCount * ENT_FLOATS;
+    entBuf[o++] = wx; entBuf[o++] = wy;
+    entBuf[o++] = lx; entBuf[o++] = ly;
+    entBuf[o++] = ex; entBuf[o++] = ey;
+    entBuf[o++] = sh; entBuf[o++] = ang; entBuf[o++] = mat; entBuf[o++] = tempC;
+    entBuf[o++] = r;  entBuf[o++] = g;   entBuf[o++] = b;   entBuf[o++] = seedPack;
+    entVertCount++;
+  }
+
+  function emitLocalQuad(cx, cy, c, s, hx, hy, pad, shCode, ang, matCode, tempC, r, g, b, seedPack) {
+    ensureEntCap(6);
+    const qx = hx + pad, qy = hy + pad;
+    const corners = [[-qx, -qy], [qx, -qy], [qx, qy], [-qx, -qy], [qx, qy], [-qx, qy]];
+    for (let k = 0; k < 6; k++) {
+      const lx = corners[k][0], ly = corners[k][1];
+      const wx = cx + c * lx - s * ly;
+      const wy = cy + s * lx + c * ly;
+      pushVert(wx, wy, lx, ly, hx, hy, shCode, ang, matCode, tempC, r, g, b, seedPack);
+    }
+  }
+
+  function emitLocalQuadForCreature(cx, cy, dir, hx, hy, shCode, tempC, r, g, b, seed) {
+    ensureEntCap(6);
+    const pad = 0.25;
+    const qx = hx + pad, qy = hy + pad;
+    const corners = [[-qx, -qy], [qx, -qy], [qx, qy], [-qx, -qy], [qx, qy], [-qx, qy]];
+    for (let k = 0; k < 6; k++) {
+      const lx = corners[k][0], ly = corners[k][1];
+      pushVert(cx + lx * dir, cy + ly, lx, ly, hx, hy, shCode, 0, 8, tempC, r, g, b, seed);
+    }
+  }
+
+  function ensureArcCap(addVerts) {
+    const need = (arcVertCount + addVerts) * ARC_FLOATS;
+    if (need <= arcBuf.length) return;
+    const next = new Float32Array(Math.max(need * 2, arcBuf.length * 2));
+    next.set(arcBuf);
+    arcBuf = next;
+    gl.bindBuffer(gl.ARRAY_BUFFER, arcVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, arcBuf.byteLength, gl.DYNAMIC_DRAW);
+  }
+
+  function pushArcVert(wx, wy, u, v, inten) {
+    let o = arcVertCount * ARC_FLOATS;
+    arcBuf[o++] = wx; arcBuf[o++] = wy;
+    arcBuf[o++] = u;  arcBuf[o++] = v;
+    arcBuf[o++] = inten;
+    arcVertCount++;
+  }
+
+  function uploadSimAndBuildEntities(timeSec) {
+    entVertCount = 0;
+    arcVertCount = 0;
+
+    for (let a = 0, o = 0; a < AN; a++, o += 4) {
+      airFloats[o] = pv[a];
+      airFloats[o + 1] = vx[a];
+      airFloats[o + 2] = vy[a];
+      airFloats[o + 3] = blocked[a];
+    }
+    gl.bindTexture(gl.TEXTURE_2D, texAir);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, AW, AH, gl.RGBA, gl.FLOAT, airFloats);
+
+    for (let y = 0; y < H; y++) {
+      const row = y * W, arow = (y >> 2) * AW;
+      for (let x = 0; x < W; x++) {
+        const i = row + x;
+        let t = type[i];
+        const sh = shade[i];
+        const T = temp[i];
+        const ai = arow + (x >> 2);
+
+        if (t === FISH || t === BIRD || t === ANT || t === WORM || t === CORPSE) {
+          const seed = (sh / 256) * 0.99;
+          const dir = aux[i] >= 0 ? 1 : -1;
+          let bgT = EMPTY;
+          if (t === FISH) {
+            if (x > 0 && isWet(type[i - 1])) bgT = type[i - 1];
+            else if (x < W - 1 && isWet(type[i + 1])) bgT = type[i + 1];
+            else if (y > 0 && isWet(type[i - W])) bgT = type[i - W];
+            else if (y < H - 1 && isWet(type[i + W])) bgT = type[i + W];
+            const bob = bgT !== EMPTY ? Math.sin(timeSec * 4.5 + sh) * 0.18 : 0;
+            emitLocalQuadForCreature(x + 0.5, y + 0.5 + bob, dir, 1.85, 1.05, 5, T, 1, 0.6, 0.2, seed);
+          } else if (t === BIRD) {
+            const glide = Math.sin(timeSec * 6.0 + sh) * 0.22;
+            emitLocalQuadForCreature(x + 0.5, y + 0.5 + glide, dir, 1.65, 1.15, 6, T, 0.4, 0.65, 1.0, seed);
+          } else if (t === ANT) {
+            emitLocalQuadForCreature(x + 0.5, y + 0.5, dir, 0.95, 0.65, 7, T, 0.65, 0.22, 0.12, seed);
+          } else if (t === WORM) {
+            if (x > 0 && isEarth(type[i - 1])) bgT = type[i - 1];
+            else if (x < W - 1 && isEarth(type[i + 1])) bgT = type[i + 1];
+            else if (y < H - 1 && isEarth(type[i + W])) bgT = type[i + W];
+            emitLocalQuadForCreature(x + 0.5, y + 0.5, dir, 1.55, 0.72, 8, T, 0.85, 0.45, 0.52, seed);
+          } else {
+            if (y < H - 1 && isWet(type[i + W])) bgT = type[i + W];
+            emitLocalQuadForCreature(x + 0.5, y + 0.5, dir, 1.0, 0.55, 9, T, 0.72, 0.68, 0.58, seed);
+          }
+          t = bgT;
+        }
+
+        let lifeByte = 180;
+        if (t === FIRE) lifeByte = Math.min(255, (life[i] * 3.5) | 0);
+        else if (t === SMOKE) lifeByte = Math.min(255, (life[i] * 1.6) | 0);
+        else if (t === ACID) lifeByte = Math.min(255, life[i] * 50);
+
+        const o = i << 2;
+        cellBytes[o] = t;
+        cellBytes[o + 1] = sh;
+        cellBytes[o + 2] = lifeByte;
+        cellBytes[o + 3] = (hpOk[i] ? 1 : 0) | ((Math.min(127, (charge[i] * 127) | 0)) << 1);
+
+        physFloats[o] = T;
+        physFloats[o + 1] = hpOk[i] ? Math.max(0, (hp[i] - pv[ai]) / HK) : 0;
+        physFloats[o + 2] = lvx[i];
+        physFloats[o + 3] = lvy[i];
+      }
+    }
+
+    gl.bindTexture(gl.TEXTURE_2D, texCell);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, cellBytes);
+
+    gl.bindTexture(gl.TEXTURE_2D, texPhys);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.FLOAT, physFloats);
+
+    if (S.rigid && b2World) {
+      for (let k = 0; k < b2Links.length; k++) {
+        const lb = b2Links[k];
+        const xf = lb.getTransform();
+        const cx = xf.p.x * PPM, cy = xf.p.y * PPM;
+        const c = xf.q.c, s = xf.q.s, ang = lb.getAngle();
+        for (let f = lb.getFixtureList(); f; f = f.getNext()) {
+          const sh = f.getShape();
+          if (sh.m_type === 'polygon' && sh.m_count === 4) {
+            const hx = Math.abs(sh.m_vertices[2].x) * PPM, hy = Math.abs(sh.m_vertices[2].y) * PPM;
+            emitLocalQuad(cx, cy, c, s, hx, hy, 0.35, 1, ang, 2, S.ambient, 0.58, 0.62, 0.68, 0.25);
+          }
+        }
+      }
+
+      for (let k = 0; k < b2Bodies.length; k++) {
+        const b = b2Bodies[k], ud = b.getUserData();
+        if (!ud || !ud.def) continue;
+        const def = ud.def;
+        const xf = b.getTransform();
+        const px = xf.p.x * PPM, py = xf.p.y * PPM;
+        const c = xf.q.c, s = xf.q.s, ang = b.getAngle();
+        const [cr, cg, cb] = def.color;
+        const nr = cr / 255, ng = cg / 255, nb2 = cb / 255;
+        if (!ud.vSeed) ud.vSeed = 0.05 + rnd() * 0.9;
+        const seedPack = (ud.burning ? 1.0 : 0.0) + (ud.charge > 0.18 ? 2.0 : 0.0) + ud.vSeed * 0.99;
+
+        let matCode = 1;
+        if (def.id === 'ball_metal' || def.id === 'pendulum_metal') matCode = 2;
+        else if (def.id === 'ball_rubber') matCode = 3;
+        else if (def.id === 'box_stone' || def.id === 'poly_rock') matCode = 4;
+        else if (def.id === 'box_ice') matCode = 5;
+        else if (def.id === 'box_glass') matCode = 6;
+        else if (def.id === 'box_tnt') matCode = 7;
+
+        for (let f = b.getFixtureList(); f; f = f.getNext()) {
+          const sh = f.getShape();
+          if (sh.m_type === 'circle') {
+            const rad = sh.m_radius * PPM;
+            const lcx = sh.m_p.x * PPM, lcy = sh.m_p.y * PPM;
+            const wcx = px + c * lcx - s * lcy, wcy = py + s * lcx + c * lcy;
+            emitLocalQuad(wcx, wcy, c, s, rad, rad, 0.45, 0, ang, matCode, ud.temp, nr, ng, nb2, seedPack);
+          } else if (def.shape === 'poly') {
+            const cnt = sh.m_count, verts = sh.m_vertices;
+            let maxR = 1.0;
+            for (let v = 0; v < cnt; v++) {
+              maxR = Math.max(maxR, Math.hypot(verts[v].x, verts[v].y) * PPM);
+            }
+            ensureEntCap(cnt * 3);
+            for (let v = 0; v < cnt; v++) {
+              const vA = verts[v], vB = verts[(v + 1) % cnt];
+              const ax = vA.x * PPM, ay = vA.y * PPM;
+              const bx = vB.x * PPM, by = vB.y * PPM;
+              const edx = bx - ax, edy = by - ay;
+              const elen = Math.max(1e-4, Math.hypot(edx, edy));
+              let nx = edy / elen, ny = -edx / elen;
+              let hDist = ax * nx + ay * ny;
+              if (hDist < 0) { hDist = -hDist; nx = -nx; ny = -ny; }
+              const padM = 0.32;
+              const axP = ax * (1 + padM / maxR), ayP = ay * (1 + padM / maxR);
+              const bxP = bx * (1 + padM / maxR), byP = by * (1 + padM / maxR);
+              const edgeAtPad = -padM;
+
+              pushVert(px, py, 0, 0, hDist, maxR, 2, ang, matCode, ud.temp, nr, ng, nb2, seedPack);
+              pushVert(px + c * axP - s * ayP, py + s * axP + c * ayP, axP, ayP, edgeAtPad, maxR, 2, ang, matCode, ud.temp, nr, ng, nb2, seedPack);
+              pushVert(px + c * bxP - s * byP, py + s * bxP + c * byP, bxP, byP, edgeAtPad, maxR, 2, ang, matCode, ud.temp, nr, ng, nb2, seedPack);
+            }
+          } else {
+            let hx = 1, hy = 1;
+            for (let v = 0; v < sh.m_count; v++) {
+              hx = Math.max(hx, Math.abs(sh.m_vertices[v].x) * PPM);
+              hy = Math.max(hy, Math.abs(sh.m_vertices[v].y) * PPM);
+            }
+            const shCode = def.id === 'box_tnt' ? 3 : def.id === 'box_wood' ? 4 : 1;
+            emitLocalQuad(px, py, c, s, hx, hy, 0.4, shCode, ang, matCode, ud.temp, nr, ng, nb2, seedPack);
+          }
+        }
+
+        if (def.shape === 'spinner') {
+          emitLocalQuad(px, py, 1, 0, 1.35, 1.35, 0.35, 0, 0, 2, ud.temp, 0.72, 0.76, 0.82, 0.5);
+        }
+      }
+
+      for (let k = 0; k < b2JointVisuals.length; k++) {
+        const jv = b2JointVisuals[k];
+        if (jv.type === 'chain') {
+          const pp = jv.pin.getPosition();
+          emitLocalQuad(pp.x * PPM, pp.y * PPM, 1, 0, 1.15, 1.15, 0.35, 0, 0, 2, S.ambient, 0.72, 0.76, 0.82, 0.4);
+        }
+      }
+    }
+
+    if (entVertCount > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, entVbo);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, entBuf.subarray(0, entVertCount * ENT_FLOATS));
+    }
+
+    for (let k = 0; k < arcs.length; k++) {
+      const a = arcs[k];
+      const inten = (a.life / a.maxLife) * Math.min(1.5, a.power);
+      const segs = a.segs;
+      for (let s = 0; s < segs.length; s += 5) {
+        const x0 = segs[s], y0 = segs[s + 1], x1 = segs[s + 2], y1 = segs[s + 3], w = segs[s + 4];
+        const dx = x1 - x0, dy = y1 - y0;
+        const len = Math.hypot(dx, dy);
+        if (len < 0.05) continue;
+        const hw = w * 1.9;
+        const nx = (-dy / len) * hw, ny = (dx / len) * hw;
+        const ex = (dx / len) * (w * 0.45), ey = (dy / len) * (w * 0.45);
+        ensureArcCap(6);
+        const ax = x0 - ex, ay = y0 - ey, bx = x1 + ex, by = y1 + ey;
+        pushArcVert(ax - nx, ay - ny, 0, -1, inten);
+        pushArcVert(bx - nx, by - ny, 1, -1, inten);
+        pushArcVert(bx + nx, by + ny, 1, 1, inten);
+        pushArcVert(ax - nx, ay - ny, 0, -1, inten);
+        pushArcVert(bx + nx, by + ny, 1, 1, inten);
+        pushArcVert(ax + nx, ay + ny, 0, 1, inten);
+      }
+    }
+    if (arcVertCount > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, arcVbo);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, arcBuf.subarray(0, arcVertCount * ARC_FLOATS));
+    }
+  }
+
+  function bindTex(unit, tex, loc) {
+    if (loc === null || loc === undefined) return;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(loc, unit);
+  }
+
+  function drawQuad() {
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function renderFrame(timeSec) {
+    if (!ready) return false;
+
+    uploadSimAndBuildEntities(timeSec);
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fboEnt.fbo);
+    gl.viewport(0, 0, fboEnt.w, fboEnt.h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (entVertCount > 0) {
+      gl.useProgram(progEnt.p);
+      gl.uniform2f(progEnt.u.uGridSize, W, H);
+      gl.uniform1f(progEnt.u.uTime, timeSec);
+      gl.uniform1f(progEnt.u.uPxCell, W / fboEnt.w);
+      gl.bindVertexArray(entVao);
+      gl.drawArrays(gl.TRIANGLES, 0, entVertCount);
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fboLightA.fbo);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(progLightSeed.p);
+    bindTex(0, texCell, progLightSeed.u.uCellTex);
+    bindTex(1, texPhys, progLightSeed.u.uPhysTex);
+    bindTex(2, fboEnt.cTex, progLightSeed.u.uEntCol);
+    bindTex(3, fboEnt.mTex, progLightSeed.u.uEntMat);
+    gl.uniform2f(progLightSeed.u.uGridSize, W, H);
+    gl.uniform1f(progLightSeed.u.uTime, timeSec);
+    gl.uniform1f(progLightSeed.u.uHdrScale, hdrScale);
+    gl.uniform1i(progLightSeed.u.uEnv, S.env);
+    drawQuad();
+
+    gl.useProgram(progLightProp.p);
+    bindTex(1, texCell, progLightProp.u.uCellTex);
+    gl.uniform2f(progLightProp.u.uGridSize, W, H);
+    const steps = [1.0, 2.2, 4.5, 8.5];
+    let srcL = fboLightA, dstL = fboLightB;
+    for (let s = 0; s < steps.length; s++) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dstL.fbo);
+      bindTex(0, srcL.tex, progLightProp.u.uPrevLight);
+      gl.uniform1f(progLightProp.u.uStep, steps[s]);
+      drawQuad();
+      const tmp = srcL; srcL = dstL; dstL = tmp;
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fboOpaque.fbo);
+    gl.viewport(0, 0, rw, rh);
+    gl.useProgram(progOpaque.p);
+    bindTex(0, texCell, progOpaque.u.uCellTex);
+    bindTex(1, texPhys, progOpaque.u.uPhysTex);
+    bindTex(2, srcL.tex, progOpaque.u.uLightTex);
+    bindTex(3, fboEnt.cTex, progOpaque.u.uEntCol);
+    bindTex(4, fboEnt.mTex, progOpaque.u.uEntMat);
+    gl.uniform2f(progOpaque.u.uGridSize, W, H);
+    gl.uniform1f(progOpaque.u.uTime, timeSec);
+    gl.uniform1f(progOpaque.u.uAmbient, S.ambient);
+    gl.uniform1f(progOpaque.u.uHdrScale, hdrScale);
+    gl.uniform1i(progOpaque.u.uEnv, S.env);
+    drawQuad();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fboScene.fbo);
+    gl.viewport(0, 0, rw, rh);
+    gl.useProgram(progScene.p);
+    bindTex(0, fboOpaque.tex, progScene.u.uOpaqueTex);
+    bindTex(1, texCell, progScene.u.uCellTex);
+    bindTex(2, texPhys, progScene.u.uPhysTex);
+    bindTex(3, texAir, progScene.u.uAirTex);
+    bindTex(4, srcL.tex, progScene.u.uLightTex);
+    bindTex(5, fboEnt.cTex, progScene.u.uEntCol);
+    bindTex(6, fboEnt.mTex, progScene.u.uEntMat);
+    gl.uniform2f(progScene.u.uGridSize, W, H);
+    gl.uniform1f(progScene.u.uTime, timeSec);
+    gl.uniform1f(progScene.u.uAmbient, S.ambient);
+    gl.uniform1f(progScene.u.uHdrScale, hdrScale);
+    gl.uniform1i(progScene.u.uEnv, S.env);
+    drawQuad();
+
+    if (arcVertCount > 0) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(progArc.p);
+      gl.uniform2f(progArc.u.uGridSize, W, H);
+      gl.uniform1f(progArc.u.uHdrScale, hdrScale);
+      gl.bindVertexArray(arcVao);
+      gl.drawArrays(gl.TRIANGLES, 0, arcVertCount);
+      gl.disable(gl.BLEND);
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
+    gl.viewport(0, 0, fboBloomA.w, fboBloomA.h);
+    gl.useProgram(progBloomPre.p);
+    bindTex(0, fboScene.tex, progBloomPre.u.uSceneTex);
+    gl.uniform1f(progBloomPre.u.uHdrScale, hdrScale);
+    drawQuad();
+
+    gl.useProgram(progBloomBlur.p);
+    for (let k = 0; k < 2; k++) {
+      const rScale = k === 0 ? 1.0 : 2.1;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomB.fbo);
+      bindTex(0, fboBloomA.tex, progBloomBlur.u.uTex);
+      gl.uniform2f(progBloomBlur.u.uDir, rScale / fboBloomA.w, 0.0);
+      drawQuad();
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fboBloomA.fbo);
+      bindTex(0, fboBloomB.tex, progBloomBlur.u.uTex);
+      gl.uniform2f(progBloomBlur.u.uDir, 0.0, rScale / fboBloomA.h);
+      drawQuad();
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, rw, rh);
+    gl.useProgram(progFinal.p);
+    bindTex(0, fboScene.tex, progFinal.u.uSceneTex);
+    bindTex(1, fboBloomA.tex, progFinal.u.uBloomTex);
+    bindTex(2, texCell, progFinal.u.uCellTex);
+    bindTex(3, texPhys, progFinal.u.uPhysTex);
+    bindTex(4, texAir, progFinal.u.uAirTex);
+    bindTex(5, fboEnt.cTex, progFinal.u.uEntCol);
+    bindTex(6, fboEnt.mTex, progFinal.u.uEntMat);
+    gl.uniform2f(progFinal.u.uGridSize, W, H);
+    gl.uniform1f(progFinal.u.uHdrScale, hdrScale);
+    gl.uniform1f(progFinal.u.uTime, timeSec);
+    gl.uniform1i(progFinal.u.uMode, S.mode);
+    drawQuad();
+
+    return true;
+  }
+
+  return {
+    init,
+    resize,
+    render: renderFrame,
+    isReady: () => ready,
+    getError: () => lastErr
+  };
+})();
+
+function render(nowSec = 0) {
+  const mode = S.mode;
+  const useGL = S.real && GLR.isReady();
+  const glEl = $('glView');
+  if (glEl.style.display !== (useGL ? 'block' : 'none')) {
+    glEl.style.display = useGL ? 'block' : 'none';
+    canvas.classList.toggle('pixelated', !useGL);
+  }
+  if (useGL) {
+    GLR.render(nowSec);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  } else {
+    for (let y = 0; y < H; y++) {
+      const row = y * W, arow = (y >> 2) * AW;
+      for (let x = 0; x < W; x++) {
+        const i = row + x, t = type[i];
+        if (mode === 1) {
+          let k = (temp[i] - TMIN) | 0;
+          if (k < 0) k = 0; else if (k >= TLEN) k = TLEN - 1;
+          buf32[i] = t === EMPTY ? TLUTD[k] : TLUT[k];
+          continue;
+        }
+        let r, g, b;
+        if (t === EMPTY) { r = 12; g = 12; b = 18; }
+        else if (t === FIRE) {
+          const f = Math.min(1, life[i] / 50);
+          r = 255; g = 60 + 170 * f * (0.6 + 0.4 * shade[i] / 255); b = 40 * f;
+        } else {
+          const li = (t << 8) | shade[i];
+          r = CR[li]; g = CG[li]; b = CB[li];
+          const T = temp[i];
+          const c = charge[i];
+          if (t === LAVA) {
+            let h = (T - 900) / 700;
+            h = h < 0 ? 0 : h > 1 ? 1 : h;
+            const n = (shade[i] - 128) * 0.25;
+            r = 170 + 85 * h; g = 25 + 140 * h + n; b = 10 + 30 * h * h;
+          } else if (t === SMOKE) {
+            const f = Math.min(1, life[i] / 60);
+            r = 12 + (r - 12) * f; g = 12 + (g - 12) * f; b = 18 + (b - 18) * f;
+          } else if (t === FISH && shade[i] > 200) {
+            r = 200; g = 210; b = 225;
+          } else if ((t === WATER || t === SALTWATER) && (lvx[i] !== 0 || lvy[i] !== 0)) {
+            const f = Math.min(0.45, Math.hypot(lvx[i], lvy[i]) * 0.07);
+            r += (235 - r) * f; g += (245 - g) * f; b += (255 - b) * f;
+          } else if (t === LAMP && c > 0.06) {
+            const f = Math.min(1, c * 1.25);
+            r += (255 - r) * f; g += (245 - g) * f; b += (195 - b) * f;
+          } else if (t === TESLA) {
+            const flk = 0.5 + 0.5 * ((frame + x + y) & 3) / 3;
+            r = Math.min(255, r + 40 * flk); g = Math.min(255, g + 70 * flk); b = Math.min(255, b + 110 * flk);
+          } else if (T > 450 && KIND[t] !== K_GAS) {
+            const gl = Math.min(1, (T - 450) / 1300);
+            r = r + (255 - r) * gl; g = g + (95 - g) * gl; b = b * (1 - gl);
+          }
+          if (c > 0.22 && t !== LAMP && t !== TESLA && t !== COIL) {
+            const f = Math.min(0.75, c * 0.65);
+            r += (90 - r) * f; g += (220 - g) * f; b += (255 - b) * f;
+          }
+        }
+        if (mode === 2) {
+          let p = pv[arow + (x >> 2)];
+          if (hpOk[i] && KIND[t] === K_LIQUID) p = hp[i];
+          r *= 0.5; g *= 0.5; b *= 0.5;
+          if (p > 0) { r += p * 14; g += p * 3; } else { b += -p * 14; g += -p * 5; }
+        } else if (mode === 3) {
+          const a = arow + (x >> 2);
+          const m = Math.abs(vx[a]) + Math.abs(vy[a]);
+          r *= 0.5; g = g * 0.5 + m * 25; b *= 0.5;
+        } else if (mode === 4) {
+          const c = charge[i];
+          r *= 0.28; g *= 0.28; b *= 0.34;
+          if (c > 0.02) {
+            r += c > 0.5 ? (c - 0.5) * 440 : 40 * c;
+            g += Math.min(255, c * 240);
+            b += Math.min(255, 80 + c * 220);
+          }
+        }
+        const R = r > 255 ? 255 : r < 0 ? 0 : r | 0;
+        const G = g > 255 ? 255 : g < 0 ? 0 : g | 0;
+        const B = b > 255 ? 255 : b < 0 ? 0 : b | 0;
+        buf32[i] = 0xff000000 | (B << 16) | (G << 8) | R;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, W * SCALE, H * SCALE);
+
+    // 2Dモード時の稲妻アーク描画
+    if (arcs.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let k = 0; k < arcs.length; k++) {
+        const a = arcs[k];
+        const alpha = a.life / a.maxLife;
+        const segs = a.segs;
+        ctx.strokeStyle = `rgba(95,175,255,${(alpha * 0.55).toFixed(2)})`;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        for (let s = 0; s < segs.length; s += 5) {
+          ctx.moveTo(segs[s] * SCALE, segs[s + 1] * SCALE);
+          ctx.lineTo(segs[s + 2] * SCALE, segs[s + 3] * SCALE);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(235,248,255,${(alpha * 0.95).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
 
   if (mode === 3) {
     ctx.strokeStyle = 'rgba(255,255,255,0.55)';
@@ -3563,7 +6321,10 @@ function render() {
     ctx.stroke();
   }
 
-  if (S.rigid && b2World) b2Render(mode);
+  if (S.rigid && b2World) {
+    if (!useGL) b2Render(mode);
+    b2RenderGizmos();
+  }
 
   if (mouse.inside) {
     const cx = (Math.floor(mouse.x) + 0.5) * SCALE, cy = (Math.floor(mouse.y) + 0.5) * SCALE;
@@ -3785,7 +6546,12 @@ function b2Render(mode) {
     }
     ctx.restore();
   }
+  ctx.restore();
+}
 
+function b2RenderGizmos() {
+  const m2px = PPM * SCALE;
+  ctx.save();
   // 掴みジョイント線
   if (b2MouseJoint) {
     const aA = b2MouseJoint.getAnchorA(), aB = b2MouseJoint.getAnchorB();
@@ -3934,7 +6700,7 @@ function paintAt(cx, cy, r, id) {
   forBrush(cx, cy, r, i => {
     const t = type[i];
     if (id < 0) {
-      if (t !== EMPTY) { type[i] = EMPTY; life[i] = 0; lvx[i] = 0; lvy[i] = 0; temp[i] = S.ambient; }
+      if (t !== EMPTY) { type[i] = EMPTY; life[i] = 0; lvx[i] = 0; lvy[i] = 0; charge[i] = 0; temp[i] = S.ambient; }
       return;
     }
     if (t === id) return;
@@ -3983,6 +6749,28 @@ function applyTool(id, cx, cy, r, ddx, ddy) {
     });
     return;
   }
+  if (id === 'zap') {
+    let hitCond = false;
+    forBrush(cx, cy, Math.max(1, r), i => {
+      const t = type[i];
+      if (ECOND[t] > 0) { charge[i] = 1.0; hitCond = true; }
+      if (t === GUNPOWDER || t === NITRO || t === C4) { charge[i] = 1.0; hitCond = true; }
+    });
+    if ((frame & 1) === 0 || !hitCond) {
+      const tgt = findArcTarget(cx, cy, Math.max(26, r * 4 + 14), 2, false);
+      if (tgt) {
+        spawnArc(cx, cy, tgt.x, tgt.y, 1.25);
+      } else {
+        // 下方または周囲へ落雷アークを落とす
+        const ang = Math.atan2(gNY, gNX) + (rnd() - 0.5) * 1.1;
+        const d = 14 + rnd() * 20;
+        const tx = Math.max(2, Math.min(W - 3, cx + Math.cos(ang) * d));
+        const ty = Math.max(2, Math.min(H - 3, cy + Math.sin(ang) * d));
+        spawnArc(cx, cy, tx, ty, 1.0);
+      }
+    }
+    return;
+  }
   if (!S.air) return;
   const acx = cx / CS, acy = cy / CS, ar = Math.max(0.8, r / CS + 0.5);
   for (let ay = Math.floor(acy - ar); ay <= Math.ceil(acy + ar); ay++) {
@@ -4021,7 +6809,7 @@ function applyInput() {
 }
 
 /* ===================== UI ===================== */
-const CATS = ['粉体', '液体', '気体', '固体', '装置', '爆発物', '生き物', '剛体'];
+const CATS = ['粉体', '液体', '気体', '固体', '電気', '装置', '爆発物', '生き物', '剛体'];
 const TOOL_CAT = 'ツール';
 const GROUPS = [...CATS, TOOL_CAT];
 const tileMap = new Map();
@@ -4033,13 +6821,19 @@ function rgb(c, a) { return a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `
 function swatchCss(e) {
   const c = rgb(e.color);
   if (e.id === EMPTY) return 'background:#0c0c12';
-  if (e.icon) return `background:radial-gradient(circle at 50% 50%,${rgb(e.color, .55)},#11151f 78%)`;
+  if (e.svg) return `background:radial-gradient(circle at 50% 50%,${rgb(e.color, .55)},#11151f 78%);color:#f0f4ff`;
   if (e.id === FIRE) return 'background:linear-gradient(0deg,#ff3a00,#ff9a00 55%,#ffe27a)';
   if (e.id === LAVA) return 'background:radial-gradient(circle at 35% 40%,#ffd05a,#ff6a00 45%,#a51e00)';
   if (e.id === HEATER) return 'background:repeating-linear-gradient(90deg,#e65028 0 4px,#ff8a3d 4px 8px)';
   if (e.id === COOLER) return 'background:repeating-linear-gradient(90deg,#3282f0 0 4px,#6ab0ff 4px 8px)';
   if (e.id === SPOUT) return 'background:radial-gradient(circle,#c8ffff 0 20%,#2ab4c8 24% 58%,#155f6c 62%)';
   if (e.id === DRAIN) return 'background:repeating-linear-gradient(90deg,#3a3e52 0 3px,#0b0c12 3px 6px)';
+  if (e.id === WIRE) return 'background:repeating-linear-gradient(45deg,#b56435 0 3px,#e08c54 3px 6px)';
+  if (e.id === BATTERY) return 'background:linear-gradient(180deg,#d84030 0 28%,#253042 28% 100%)';
+  if (e.id === TESLA) return 'background:radial-gradient(circle at 50% 35%,#c8e8ff 0 22%,#7064dc 45%,#282248 90%)';
+  if (e.id === LAMP) return 'background:radial-gradient(circle at 50% 45%,#fff8d0 0 32%,#d8c47a 60%,#706444 100%)';
+  if (e.id === COIL) return 'background:repeating-linear-gradient(90deg,#4a3e3a 0 3px,#c86030 3px 6px)';
+  if (e.id === INSULATOR) return 'background:repeating-linear-gradient(0deg,#23262e 0 3px,#353a46 3px 6px)';
   if (e.id === C4) return `background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.15)),${c};box-shadow:inset 0 -4px 0 rgba(200,40,30,.75)`;
   if (e.kind === K_POWDER) return `background-color:${c};background-image:radial-gradient(rgba(255,255,255,.25) 1px,transparent 1.4px),radial-gradient(rgba(0,0,0,.28) 1px,transparent 1.4px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px`;
   if (e.kind === K_LIQUID) return `background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 45%),${c}`;
@@ -4078,7 +6872,7 @@ function buildPalette() {
       sw.className = 'tsw';
       if (it.kind === 'el') {
         sw.style.cssText = swatchCss(it.ref);
-        if (it.ref.icon) { sw.classList.add('ticon'); sw.textContent = it.ref.icon; }
+        if (it.ref.svg && ICONS[it.ref.svg]) { sw.classList.add('ticon', 'tsvg'); sw.innerHTML = ICONS[it.ref.svg]; }
       } else if (it.kind === 'rigid') {
         sw.classList.add('tsvg');
         sw.style.background = `linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.22)),${rgb(it.ref.color)}`;
@@ -4087,7 +6881,7 @@ function buildPalette() {
       } else if (it.ref.svg) {
         sw.classList.add('ticon', 'tsvg');
         sw.innerHTML = it.ref.svg;
-      } else { sw.classList.add('ticon'); sw.textContent = it.ref.icon; }
+      }
       const nm = document.createElement('span');
       nm.className = 'tnm';
       nm.textContent = it.name;
@@ -4153,8 +6947,7 @@ function selectItem(sel) {
   if (sel.kind === 'el') {
     const e = EL[sel.id];
     sw.style.cssText = swatchCss(e);
-    sw.innerHTML = '';
-    sw.textContent = e.icon || '';
+    sw.innerHTML = (e.svg && ICONS[e.svg]) ? ICONS[e.svg] : '';
     $('cardName').textContent = e.name;
     $('cardCat').textContent = e.cat + ' ・ ' + (e.kl || KIND_NAME[e.kind]);
     $('cardDesc').textContent = e.desc;
@@ -4179,8 +6972,7 @@ function selectItem(sel) {
   } else {
     const t = TOOLS.find(t => t.id === sel.id);
     sw.style.cssText = 'background:#11151f;color:#e7e9f0';
-    if (t.svg) sw.innerHTML = t.svg;
-    else { sw.innerHTML = ''; sw.textContent = t.icon; }
+    sw.innerHTML = t.svg || '';
     $('cardName').textContent = t.name;
     $('cardCat').textContent = 'ツール';
     $('cardDesc').textContent = t.desc;
@@ -4206,16 +6998,18 @@ function tempGradient() {
     `rgb(${s[1]},${s[2]},${s[3]}) ${(k / (TSTOPS.length - 1) * 100).toFixed(1)}%`).join(',') + ')';
 }
 const LEGENDS = [
-  '<span class="lg-title">🎨 通常表示</span><span class="lg-note">勢いのある水は白く泡立ちます。<kbd>3</kbd> で水圧表示、<kbd>G</kbd> で重力回転</span>',
-  `<span class="lg-title">🌡 温度 (℃)</span><div class="lg-bar"><div class="lg-grad" style="background:${tempGradient()}"></div><div class="lg-ticks">${TSTOPS.map(s => '<span>' + s[0] + '</span>').join('')}</div></div>`,
-  '<span class="lg-title">⦿ 圧力</span><div class="lg-bar"><div class="lg-grad" style="background:linear-gradient(90deg,rgb(0,75,210),#111 50%,rgb(210,45,0))"></div><div class="lg-ticks"><span>-15 低圧</span><span>0</span><span>+15 高圧</span></div></div><span class="lg-note">水中は水圧（深さ1マス=0.04）を表示 / ガラス5で破損</span>',
-  '<span class="lg-title">💨 風</span><span class="lg-note">白線は風の向き、緑が明るいほど風が強い場所です。水は空気を通しません。</span>'
+  '<span class="lg-title">通常表示</span><span class="lg-note">屈折・陰影・発光を物理ベースで描画します。<kbd>3</kbd> 水圧 / <kbd>5</kbd> 電気 / <kbd>G</kbd> 重力回転</span>',
+  `<span class="lg-title">温度 (℃)</span><div class="lg-bar"><div class="lg-grad" style="background:${tempGradient()}"></div><div class="lg-ticks">${TSTOPS.map(s => '<span>' + s[0] + '</span>').join('')}</div></div>`,
+  '<span class="lg-title">圧力</span><div class="lg-bar"><div class="lg-grad" style="background:linear-gradient(90deg,rgb(0,75,210),#111 50%,rgb(210,45,0))"></div><div class="lg-ticks"><span>-15 低圧</span><span>0</span><span>+15 高圧</span></div></div><span class="lg-note">水中は水圧（深さ1マス=0.04）を表示 / ガラス5で破損</span>',
+  '<span class="lg-title">風</span><span class="lg-note">白線は風の向き、緑が明るいほど風が強い場所です。水は空気を通しません。</span>',
+  '<span class="lg-title">電気 (電位)</span><div class="lg-bar"><div class="lg-grad" style="background:linear-gradient(90deg,#0c1028,#2288ff 50%,#eaf8ff)"></div><div class="lg-ticks"><span>0V</span><span>6V</span><span>12V+</span></div></div><span class="lg-note">導体・塩水・鉄球を通る電位分布を表示します</span>'
 ];
 
-let setModeUI, setSpeedUI, setShapeUI, setGravUI;
+let setModeUI, setSpeedUI, setShapeUI, setGravUI, setEnvUI;
 function setMode(m) { S.mode = m; setModeUI(m); legendEl.innerHTML = LEGENDS[m]; }
 function setSpeed(v) { S.speed = v; setSpeedUI(v); }
 function setShape(v) { S.shape = v; setShapeUI(v); }
+function setEnv(v) { S.env = v; if (setEnvUI) setEnvUI(v); }
 
 /* ---- 重力・傾きセンサー ---- */
 const gArrow = $('gArrow'), gText = $('gText'), sensorBtn = $('sensorBtn');
@@ -4228,7 +7022,7 @@ function updateGBadge() {
   else { ax = RX[gDir]; ay = RY[gDir]; }
   const deg = Math.atan2(-ax, ay) * 180 / Math.PI;
   gArrow.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
-  gText.textContent = (sensorOn ? '📱 ' : '') + '重力: ' + GRAV_NAMES[gDir];
+  gText.textContent = (sensorOn ? '[傾き] ' : '') + '重力: ' + GRAV_NAMES[gDir];
 }
 
 function setGravity(d) {
@@ -4298,7 +7092,7 @@ function startSensor() {
   setGravUI(-1);
   updateGBadge();
   SFX.ui('on');
-  toast('📱 傾きセンサー ON：スマホを傾けると重力の向きが変わります（振るとかき混ざります）');
+  toast('傾きセンサー ON：スマホを傾けると重力の向きが変わります（振るとかき混ざります）');
   setTimeout(() => {
     if (sensorOn && !sensorGot) {
       disableSensor(true);
@@ -4315,13 +7109,13 @@ function disableSensor(silent) {
   sensorBtn.classList.remove('on');
   setGravUI(gDir);
   updateGBadge();
-  if (!silent) { SFX.ui('off'); toast('📱 傾きセンサー OFF'); }
+  if (!silent) { SFX.ui('off'); toast('傾きセンサー OFF'); }
 }
 
 function enableSensor() {
   const DOE = window.DeviceOrientationEvent;
   if (!DOE) { toast('この端末・ブラウザは傾きセンサーに対応していません'); return; }
-  if (!window.isSecureContext) toast('⚠ センサーは HTTPS で開いたページでのみ動作します');
+  if (!window.isSecureContext) toast('センサーは HTTPS で開いたページでのみ動作します');
   if (typeof DOE.requestPermission === 'function') {
     DOE.requestPermission()
       .then(r => { if (r === 'granted') startSensor(); else toast('センサーへのアクセスが許可されませんでした'); })
@@ -4333,11 +7127,25 @@ function enableSensor() {
 
 sensorBtn.addEventListener('click', () => { if (sensorOn) disableSensor(false); else enableSensor(); });
 
-setModeUI = makeSeg($('modeSeg'), [['通常', 0, '1'], ['温度', 1, '2'], ['圧力', 2, '3'], ['風', 3, '4']], setMode);
+setModeUI = makeSeg($('modeSeg'), [['通常', 0, '1'], ['温度', 1, '2'], ['圧力', 2, '3'], ['風', 3, '4'], ['電気', 4, '5']], setMode);
 setSpeedUI = makeSeg($('speedSeg'), [['½×', 0.5], ['1×', 1], ['2×', 2]], setSpeed);
-setShapeUI = makeSeg($('shapeSeg'), [['● 円', 0], ['■ 四角', 1]], setShape);
+setShapeUI = makeSeg($('shapeSeg'), [['円', 0], ['四角', 1]], setShape);
+setEnvUI = makeSeg($('envSeg'), [['スタジオ', 0, '実験室スタジオ照明'], ['自然光', 1, '屋外の空と太陽光'], ['暗室', 2, '暗室・高コントラスト発光']], setEnv);
 setGravUI = makeSeg($('gravSeg'), [['↓', 0, '重力: 下'], ['←', 2, '重力: 左'], ['↑', 4, '重力: 上（反転）'], ['→', 6, '重力: 右']],
   v => { disableSensor(true); setGravity(v); });
+
+$('realOn').addEventListener('change', e => {
+  if (e.target.checked && !GLR.isReady()) {
+    e.target.checked = false;
+    S.real = false;
+    SFX.ui('off');
+    toast('WebGL2リアル描画を初期化できませんでした: ' + (GLR.getError() || '非対応'));
+    return;
+  }
+  S.real = e.target.checked;
+  SFX.ui(S.real ? 'on' : 'off');
+  toast('リアル描画: ' + (S.real ? 'ON' : 'OFF（ドット表示）'));
+});
 
 function setBrush(v) {
   S.brush = Math.max(0, Math.min(30, v));
@@ -4391,9 +7199,9 @@ let unlockAt = -1e9;
 
 function refreshSoundUI() {
   const on = SFX.isOn();
-  soundBtn.textContent = SFX.cfg.muted ? '🔇' : '🔊';
+  soundBtn.innerHTML = SFX.cfg.muted ? ICONS.volOff : ICONS.volOn;
   soundBtn.classList.toggle('attn', !on);
-  sndState.textContent = !on ? 'タップで有効化' : SFX.cfg.muted ? '🔇 ミュート中' : '🔊 再生中';
+  sndState.textContent = !on ? 'タップで有効化' : SFX.cfg.muted ? 'ミュート中' : '再生中';
 }
 SFX.setOnState(refreshSoundUI);
 
@@ -4416,12 +7224,12 @@ window.addEventListener('pageshow', () => { SFX.resumeQuiet(); setTimeout(refres
 function toggleMute() {
   const m = SFX.toggleMute();
   refreshSoundUI();
-  toast(m ? '🔇 サウンドをミュートしました' : '🔊 サウンドを再生します');
+  toast(m ? 'サウンドをミュートしました' : 'サウンドを再生します');
 }
 soundBtn.addEventListener('click', () => {
   if (performance.now() - unlockAt < 800) {
     refreshSoundUI();
-    toast('🔊 効果音を有効にしました');
+    toast('効果音を有効にしました');
     return;
   }
   toggleMute();
@@ -4430,15 +7238,15 @@ $('sndTest').addEventListener('click', () => {
   SFX.init();
   setTimeout(() => {
     refreshSoundUI();
-    if (SFX.test()) toast('🔈 テスト音を再生しました（聞こえない場合は端末の音量を確認してください）');
-    else toast('⚠ オーディオを開始できませんでした（状態: ' + SFX.state() + '）。もう一度タップしてください');
+    if (SFX.test()) toast('テスト音を再生しました（聞こえない場合は端末の音量を確認してください）');
+    else toast('オーディオを開始できませんでした（状態: ' + SFX.state() + '）。もう一度タップしてください');
   }, 180);
 });
 
 const pauseBtn = $('pauseBtn'), pausedBadge = $('pausedBadge');
 function togglePause() {
   S.paused = !S.paused;
-  pauseBtn.textContent = S.paused ? '▶' : '⏸';
+  pauseBtn.innerHTML = S.paused ? ICONS.play : ICONS.pause;
   pausedBadge.classList.toggle('show', S.paused);
   SFX.ui(S.paused ? 'off' : 'on');
 }
@@ -4471,7 +7279,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') { helpEl.classList.remove('show'); return; }
   if (e.code === 'Space') { e.preventDefault(); togglePause(); }
-  else if (e.key >= '1' && e.key <= '4') { setMode(Number(e.key) - 1); SFX.ui('tick'); }
+  else if (e.key >= '1' && e.key <= '5') { setMode(Number(e.key) - 1); SFX.ui('tick'); }
   else if (e.key === '[') setBrush(S.brush - 1);
   else if (e.key === ']') setBrush(S.brush + 1);
   else if (e.key === '.') stepOnce();
@@ -4498,6 +7306,7 @@ function fitCanvas() {
   cwrap.style.width = w + 'px';
   cwrap.style.height = Math.floor(w / 1.5) + 'px';
   legendEl.style.width = w + 'px';
+  if (typeof GLR !== 'undefined') GLR.resize(w);
 }
 if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(centerEl);
 window.addEventListener('resize', fitCanvas);
@@ -4507,6 +7316,7 @@ window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 300));
 function clearAll() {
   type.fill(EMPTY); temp.fill(S.ambient); life.fill(0); aux.fill(0);
   lvx.fill(0); lvy.fill(0); hpOk.fill(0);
+  charge.fill(0); charge2.fill(0); arcs.length = 0;
   pv.fill(0); vx.fill(0); vy.fill(0);
   TC.fill(0); TX.fill(0);
   resetEV();
@@ -4694,6 +7504,55 @@ const SCENES = {
       b2Spawn('box_glass', 188, H - 18, 7);
       b2Spawn('poly_rock', 216, H - 18, 7);
     }
+  },
+  electric: {
+    msg: '電気実験: 左は鉄球スイッチ＋電球、中央は塩水の電気分解と電熱線、右はテスラコイルの無線放電です。右端のC4に銅線をつなぐか「放電・雷」で落雷してみよう',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      fillRect(6, H - 10, 74, H - 9, INSULATOR);
+
+      // 左: 電池 → 常時点灯電球 ＋ 鉄球が転がり込んで閉じる物理スイッチ回路
+      fillRect(10, H - 22, 18, H - 11, BATTERY);
+      fillRect(19, H - 14, 29, H - 12, WIRE);
+      fillRect(28, H - 20, 30, H - 12, WIRE); // 左側スイッチ接点
+      fillRect(14, H - 62, 16, H - 23, WIRE);
+      fillRect(11, H - 72, 20, H - 63, LAMP);
+
+      // 鉄球スイッチ受け台（左右の銅線接点に鉄球がハマって回路が閉じる）
+      fillRect(31, H - 13, 39, H - 11, INSULATOR);
+      fillRect(40, H - 20, 42, H - 12, WIRE); // 右側スイッチ接点
+      fillRect(40, H - 14, 58, H - 12, WIRE);
+      fillRect(56, H - 56, 58, H - 15, WIRE);
+      fillRect(52, H - 66, 62, H - 57, LAMP);
+      b2Spawn('ball_metal', 35, H - 26, 6);
+
+      // 中央: ガラス水槽＋塩水の電気分解＋底の電熱線
+      fillRect(82, H - 10, 152, H - 9, INSULATOR);
+      fillRect(84, H - 62, 85, H - 11, GLASS);
+      fillRect(148, H - 62, 149, H - 11, GLASS);
+      fillRect(84, H - 12, 149, H - 11, GLASS);
+      fillRect(86, H - 48, 147, H - 13, SALTWATER);
+      // 左の電極と電熱線（ガラス壁を貫通して直結）
+      fillRect(72, H - 24, 79, H - 11, BATTERY);
+      fillRect(80, H - 17, 88, H - 15, WIRE);
+      fillRect(89, H - 17, 118, H - 14, COIL);
+      fillRect(142, H - 36, 146, H - 15, WIRE);
+
+      // 右: テスラコイルの塔 → 離れた避雷針＆電球へアーク放電
+      fillRect(164, H - 12, 190, H - 9, INSULATOR);
+      fillRect(174, H - 52, 180, H - 13, TESLA);
+      fillRect(171, H - 58, 183, H - 53, TESLA);
+
+      // 避雷針（金属棒）→ 銅線 → 電球（アークを受けると光る）
+      fillRect(202, H - 12, 218, H - 9, INSULATOR);
+      fillRect(206, H - 56, 208, H - 24, METAL);
+      fillRect(206, H - 23, 216, H - 21, WIRE);
+      fillRect(210, H - 32, 218, H - 24, LAMP);
+
+      // 右端: 遠隔起爆用C4（銅線をつなぐか放電ツールで起爆）
+      fillRect(224, H - 18, 234, H - 9, C4);
+      fillRect(224, H - 24, 226, H - 19, WIRE);
+    }
   }
 };
 
@@ -4718,9 +7577,10 @@ function updateStatus() {
       const v = hitB.getLinearVelocity();
       hudEl.innerHTML =
         `<span><span class="hsw" style="background:${rgb(r.color)}"></span><b>${r.name}</b></span>` +
-        `<span>🌡 ${ud.temp.toFixed(1)}℃</span>` +
-        `<span>⚡ ${Math.hypot(v.x, v.y).toFixed(1)} m/s</span>` +
-        `<span>⚖ ${hitB.getMass().toFixed(2)} kg</span>` +
+        `<span>温度 ${ud.temp.toFixed(1)}℃</span>` +
+        (ud.charge > 0.04 ? `<span class="aq">電圧 ${(ud.charge * 12).toFixed(1)}V</span>` : '') +
+        `<span>速度 ${Math.hypot(v.x, v.y).toFixed(1)} m/s</span>` +
+        `<span>質量 ${hitB.getMass().toFixed(2)} kg</span>` +
         `<span class="dim">Box2D剛体</span>`;
     } else {
       const ti = type[i], e = EL[ti];
@@ -4729,14 +7589,15 @@ function updateStatus() {
       let water = '';
       if (isLiq) {
         const g = hp[i] - pv[a];
-        water = `<span class="aq">💧 水圧 ${g >= 0 ? '+' : ''}${g.toFixed(2)}（深さ ${Math.max(0, g / HK).toFixed(0)}）</span>`;
+        water = `<span class="aq">水圧 ${g >= 0 ? '+' : ''}${g.toFixed(2)}（深さ ${Math.max(0, g / HK).toFixed(0)}）</span>`;
       }
+      const elec = charge[i] > 0.04 ? `<span class="aq">電圧 ${(charge[i] * 12).toFixed(1)}V</span>` : '';
       hudEl.innerHTML =
-        `<span><span class="hsw" style="${swatchCss(e)}"></span><b>${e.icon ? e.icon + ' ' : ''}${e.name}</b></span>` +
-        `<span>🌡 ${temp[i].toFixed(1)}℃</span>` +
-        `<span>⦿ ${pr.toFixed(2)}</span>` +
-        water +
-        `<span>💨 ${Math.hypot(vx[a], vy[a]).toFixed(2)}</span>` +
+        `<span><span class="hsw" style="${swatchCss(e)}"></span><b>${e.name}</b></span>` +
+        `<span>温度 ${temp[i].toFixed(1)}℃</span>` +
+        `<span>圧力 ${pr.toFixed(2)}</span>` +
+        water + elec +
+        `<span>風速 ${Math.hypot(vx[a], vy[a]).toFixed(2)}</span>` +
         `<span class="dim">(${x}, ${y})</span>`;
     }
     hudEl.classList.add('show');
@@ -4763,7 +7624,7 @@ function windStats() {
 
 const audioState = {
   dt: 0, paused: false, ev: EV, fire: 0, fireX: 0, lava: 0, lavaX: 0,
-  heat: 0, heatX: 0, pump: 0, pumpX: 0, bird: 0, birdX: 0, wind: null
+  heat: 0, heatX: 0, pump: 0, pumpX: 0, tesla: 0, teslaX: 0, bird: 0, birdX: 0, wind: null
 };
 const avgX = (a, b) => {
   const n = TC[a] + (b !== undefined ? TC[b] : 0);
@@ -4782,6 +7643,8 @@ function updateAudio(dtSec) {
     audioState.heatX = avgX(HEATER, COOLER);
     audioState.pump = TC[PUMP] + TC[VACUUM];
     audioState.pumpX = avgX(PUMP, VACUUM);
+    audioState.tesla = TC[TESLA];
+    audioState.teslaX = avgX(TESLA);
     audioState.bird = TC[BIRD];
     audioState.birdX = avgX(BIRD);
     audioState.wind = windStats();
@@ -4809,7 +7672,7 @@ function loop(now) {
     steps++;
   }
   if (steps >= 4) acc = 0;
-  render();
+  render(now * 0.001);
   updateAudio(Math.min(dt, 100) / 1000);
   fpsFrames++;
   if (now - fpsTime >= 1000) { fps = fpsFrames; fpsFrames = 0; fpsTime = now; }
@@ -4818,6 +7681,11 @@ function loop(now) {
 }
 
 b2Init();
+if (!GLR.init()) {
+  S.real = false;
+  $('realOn').checked = false;
+  setTimeout(() => toast('WebGL2リアル描画を初期化できませんでした: ' + (GLR.getError() || '非対応')), 800);
+}
 buildPalette();
 buildTabs();
 filterPalette();
@@ -4825,12 +7693,14 @@ selectItem({ kind: 'el', id: WATER });
 setMode(0);
 setSpeed(1);
 setShape(0);
+setEnv(0);
 setBrush(4);
 setGravity(0);
+if (window.lucide) window.lucide.createIcons();
 loadScene('hydro');
 fitCanvas();
 refreshSoundUI();
-setTimeout(() => { if (!SFX.isOn()) toast('🔊 画面のどこかをタップすると効果音が鳴るようになります'); }, 3600);
+setTimeout(() => { if (!SFX.isOn()) toast('画面のどこかをタップすると効果音が鳴るようになります'); }, 3600);
 requestAnimationFrame(loop);
 </script>
 </body>
