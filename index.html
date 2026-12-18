@@ -608,6 +608,10 @@
           <button class="scene-btn" data-scene="vacuum"><i data-lucide="gauge"></i>減圧沸騰</button>
           <button class="scene-btn" data-scene="physics"><i data-lucide="box"></i>剛体物理</button>
           <button class="scene-btn" data-scene="electric"><i data-lucide="zap"></i>電気実験</button>
+          <button class="scene-btn" data-scene="fireworks"><i data-lucide="sparkles"></i>花火大会</button>
+          <button class="scene-btn" data-scene="music"><i data-lucide="music"></i>音楽</button>
+          <button class="scene-btn" data-scene="chem"><i data-lucide="test-tube"></i>化学実験</button>
+          <button class="scene-btn" data-scene="weather"><i data-lucide="cloud-lightning"></i>天気</button>
         </div>
       </section>
     </aside>
@@ -649,6 +653,7 @@
           <li><b>剛体 (Box2D)</b>: 木箱や氷は水に浮き、鉄球や石は沈みます（溶岩には石も浮きます）。ドラッグで投げ入れ、<kbd>Shift</kbd>+ドラッグや「剛体を掴む」で振り回せます。</li>
           <li>焼けた鉄球で水を沸騰させたり、木箱を燃やしたり、強い衝撃でガラス箱やTNTを破壊できます。水車に水を流すと回転します。</li>
           <li><b>電気</b>: 電池と銅線で電球を光らせたり、電熱線で水を沸騰させたり、塩水を電気分解（可燃ガス発生）できます。テスラコイルや「放電」ツールで稲妻を飛ばし、鉄球を配線の隙間に入れれば物理スイッチになります。</li>
+          <li><b>新素材</b>: 花火・導火線・テルミット・ナトリウム・雲（雨と雷）・ネオン・ブザー（高さで音階が変わる楽器）・熱センサー・カエル・ハチ・ホタルなど。素材ごとに専用の効果音があります（雷鳴、花火の打ち上げと開花、カエルの鳴き声、ハチの羽音、雨音、砂利のカラカラ音など）。</li>
         </ul>
       </div>
     </div>
@@ -831,6 +836,97 @@ const CORPSE = def('CORPSE', '亡骸', '生き物', K_POWDER, [120, 62, 62], 14,
     desc: '生き物が死ぬと残ります。しばらくすると土に還ります。アリやミミズの食べ物になり、250℃で燃えます。',
     tags: ['時間で土に', '発火 250℃'] });
 
+/* ---------- 追加素材 ---------- */
+const FIRST_NEW = EL.length;
+// 粉体
+const COAL = def('COAL', '石炭', '粉体', K_POWDER, [40, 38, 40], 10,
+  { dens: 13, cond: 0.04, slide: 0.5, desc: '400℃で着火し、その場で長時間・高温で燃え続けます。水をかけると消えます。燃え尽きると灰になります。', tags: ['発火 400℃', '長時間燃焼', '約1000℃'] });
+const SAWDUST = def('SAWDUST', 'おがくず', '粉体', K_POWDER, [196, 160, 110], 16,
+  { dens: 5, cond: 0.02, slide: 0.45, desc: 'ふわっと軽い木くずです。220℃であっという間に燃え広がります。水に浮きます。', tags: ['発火 220℃', '軽い', '水に浮く'] });
+const GRAVEL = def('GRAVEL', '砂利', '粉体', K_POWDER, [118, 114, 108], 30,
+  { dens: 18, cond: 0.07, slide: 0.35, desc: '重くてゴロゴロした小石です。落ちるとカラカラと音を立てます。1200℃で溶岩になります。', tags: ['重い', '融点 1200℃'] });
+const SUGAR = def('SUGAR', '砂糖', '粉体', K_POWDER, [245, 240, 228], 8,
+  { dens: 13, cond: 0.06, slide: 0.85, desc: '水に溶けて消えます。186℃で焦げて炭（灰）と煙になります。アリやカビの大好物です。', tags: ['水に溶解', '186℃で焦げる', 'アリの好物'] });
+const CLAY = def('CLAY', '粘土', '粉体', K_POWDER, [168, 112, 82], 12,
+  { dens: 15, cond: 0.05, slide: 0.18, desc: 'ねっとりして崩れにくい土です。800℃で焼くとレンガになります。', tags: ['800℃でレンガ', '崩れにくい'] });
+const CEMENT = def('CEMENT', 'セメント', '粉体', K_POWDER, [172, 172, 166], 8,
+  { dens: 14, cond: 0.05, slide: 0.6, desc: '水と触れると水を吸って固まり、頑丈なコンクリートになります。', tags: ['水で硬化', '→ コンクリート'] });
+const RUST = def('RUST', '錆', '粉体', K_POWDER, [150, 72, 38], 20,
+  { dens: 13, cond: 0.04, slide: 0.5, desc: '金属が水や塩水に長く触れるとできる赤い粉です。', tags: ['金属の腐食で生成'] });
+const THERMITE = def('THERMITE', 'テルミット', '粉体', K_POWDER, [140, 96, 88], 18,
+  { dens: 14, cond: 0.05, econd: 0.2, slide: 0.7, desc: '600℃か電気で点火すると2800℃で激しく燃え、溶けた鉄になります。火では点きません。金属も焼き切ります。', tags: ['点火 600℃/電気', '約2800℃', '→ 溶融金属'] });
+// 液体
+const HONEY = def('HONEY', 'はちみつ', '液体', K_LIQUID, [235, 160, 30], 10,
+  { dens: 14, cond: 0.05, flow: 0.08, spread: 1, desc: 'とても粘り気が強く、ゆっくりとしか流れません。200℃で焦げます。アリの大好物です。', tags: ['高粘度', '200℃で焦げる'] });
+const MERCURY = def('MERCURY', '水銀', '液体', K_LIQUID, [192, 197, 208], 6,
+  { dens: 27, cond: 0.2, econd: 0.9, spread: 4, desc: '非常に重い液体金属です。石や金属さえ浮かびます。電気をよく通し、357℃で有毒な蒸気になります。', tags: ['超高密度', '導体', '357℃で毒ガス'] });
+const ALCOHOL = def('ALCOHOL', 'アルコール', '液体', K_LIQUID, [220, 235, 245], 4,
+  { dens: 8, cond: 0.06, spread: 6, desc: '油より軽く、火を近づけるとすぐ燃えます。78℃で蒸発して可燃ガスになります。', tags: ['引火しやすい', '沸点 78℃'] });
+const MOLTEN = def('MOLTEN', '溶融金属', '液体', K_LIQUID, [255, 170, 60], 12,
+  { dens: 22, cond: 0.2, econd: 0.5, flow: 0.5, spread: 2, t0: 1700, desc: '溶けた金属です。1500℃を下回ると固まって金属に戻ります。水に触れると激しく蒸気を噴きます。', tags: ['約1700℃', '1500℃で固化', '水で急冷'] });
+const ALKALI = def('ALKALI', 'アルカリ液', '液体', K_LIQUID, [150, 110, 230], 8,
+  { dens: 11, cond: 0.12, econd: 0.7, spread: 4, desc: '酸と混ざると泡立って中和し、熱い塩水になります。植物・カビ・亡骸を溶かします。', tags: ['酸と中和', '有機物を溶かす', '電解質'] });
+// 気体
+const HYDROGEN = def('HYDROGEN', '水素', '気体', K_GAS, [210, 225, 255], 4,
+  { dens: -3, cond: 0.05, econd: 0.0, rise: 0.92, desc: 'とても軽く、すばやく上昇します。火・火花・電気で「ポンッ」と爆発的に燃えて水蒸気になります。', tags: ['超軽量', '引火で爆燃', '→ 蒸気'] });
+const CO2 = def('CO2', '二酸化炭素', '気体', K_GAS, [150, 160, 172], 6,
+  { dens: -1, cond: 0.03, rise: -0.45, desc: '空気より重く、低い所にたまります。火を消し、植物に吸収されて成長を助けます。', tags: ['重い気体', '消火', '植物が吸収'] });
+const POISON = def('POISON', '毒ガス', '気体', K_GAS, [140, 200, 60], 10,
+  { dens: -1, cond: 0.03, rise: -0.12, desc: 'やや重い有毒ガスです。生き物を死なせ、植物を枯らします。しばらくすると薄れて消えます。', tags: ['生物に有毒', '植物を枯らす', '自然消滅'] });
+const NEON = def('NEON', 'ネオン', '気体', K_GAS, [255, 90, 80], 6,
+  { dens: -1, cond: 0.03, econd: 0.85, rise: 0.04, desc: '電気を流すと鮮やかな赤い光を放つ気体です。ガラス管に閉じ込めてネオンサインを作れます。', tags: ['通電で発光', '導電性の気体'] });
+const CLOUD = def('CLOUD', '雲', '気体', K_GAS, [215, 220, 232], 14,
+  { dens: -1, cond: 0.04, rise: 0.0, desc: 'ゆっくり漂いながら雨を降らせます。0℃以下では雪になります。大きな雲は雷を落とします。', tags: ['雨・雪', '大きいと落雷'] });
+const PLASMA = def('PLASMA', 'プラズマ', '気体', K_GAS, [200, 170, 255], 20,
+  { dens: -2, cond: 0.2, econd: 1.0, rise: 0.8, t0: 3000, desc: '超高温の電離ガスです。一瞬で周りを焼き、すぐに消えます。電気を通します。', tags: ['約3000℃', '短命', '導体'] });
+const EMBER = def('EMBER', '火花', '気体', K_GAS, [255, 200, 80], 0,
+  { dens: -1, cond: 0.05, rise: 0, t0: 1100, desc: '飛び散る火の粉です。放物線を描いて飛び、燃える物に火をつけます。', tags: ['弾道飛行', '着火'] });
+// 固体
+const BRICK = def('BRICK', 'レンガ', '固体', K_SOLID, [160, 70, 50], 16,
+  { cond: 0.02, desc: '粘土を焼いたブロックです。熱を通しにくく、強い圧力にも耐えます。1600℃で溶けます。', tags: ['断熱', '圧力 +40 で粉砕', '融点 1600℃'] });
+const CONCRETE = def('CONCRETE', 'コンクリート', '固体', K_SOLID, [150, 150, 145], 10,
+  { cond: 0.04, desc: 'セメントが固まったものです。とても頑丈ですが、強い爆風で砕けて砂利になります。', tags: ['圧力 +30 で砂利に', '融点 1500℃'] });
+const OBSIDIAN = def('OBSIDIAN', '黒曜石', '固体', K_SOLID, [30, 24, 42], 10,
+  { cond: 0.05, desc: '溶岩が水で急冷されるとできる黒いガラス質の石です。酸に強く、1100℃で再び溶けます。', tags: ['溶岩 + 水で生成', '耐酸', '融点 1100℃'] });
+const DRYICE = def('DRYICE', 'ドライアイス', '固体', K_SOLID, [225, 232, 242], 6,
+  { cond: 0.1, t0: -78, desc: '-78℃の固体の二酸化炭素です。溶けずに直接気体（CO₂）になり、白い冷気を出します。', tags: ['-78℃', '昇華 → CO₂', '気化で加圧'] });
+const GOLD = def('GOLD', '金', '固体', K_SOLID, [240, 195, 60], 10,
+  { cond: 0.3, econd: 1.0, desc: '錆びず酸にも溶けない貴金属です。電気と熱をとてもよく通します。1064℃で溶けます。', tags: ['耐酸', '超高導電', '融点 1064℃'] });
+const DIAMOND = def('DIAMOND', 'ダイヤモンド', '固体', K_SOLID, [200, 240, 255], 12,
+  { cond: 0.6, desc: '最も硬い物質です。圧力でも酸でも壊れず、熱を抜群によく伝えます。ただし900℃を超えると燃えてしまいます。', tags: ['破壊不能', '最高の熱伝導', '900℃で燃焼'] });
+const SPONGE = def('SPONGE', 'スポンジ', '固体', K_SOLID, [235, 210, 80], 14,
+  { cond: 0.03, desc: '触れた水を吸い取ってため込みます。気圧をかけたり熱したりすると水を絞り出します。250℃で燃えます。', tags: ['吸水', '加圧で放水', '発火 250℃'] });
+// 電気
+const BUZZER = def('BUZZER', 'ブザー', '電気', K_SOLID, [62, 64, 74], 4,
+  { cond: 0.08, econd: 0.9, desc: '電気を流すと音が鳴ります。置いた高さで音程（ペンタトニック音階）が変わるので、楽器のように演奏できます。', tags: ['通電で発音', '高さ = 音程', '16音'] });
+const THERMO = def('THERMO', '熱センサー', '電気', K_SOLID, [112, 62, 52], 6,
+  { cond: 0.2, econd: 0.85, desc: '80℃を超えると電気を出す電源になります。火事を検知してブザーを鳴らす火災報知器が作れます。', tags: ['80℃以上で通電', '温度スイッチ'] });
+// 爆発物
+const NAPALM = def('NAPALM', 'ナパーム', '爆発物', K_LIQUID, [210, 120, 40], 10,
+  { dens: 9, cond: 0.05, flow: 0.2, spread: 1, desc: '燃えながらまとわりつく粘性の燃料です。150℃か火で着火し、その場で長く燃え続けます。水に浮きます。', tags: ['着火 150℃', '長時間燃焼', '水に浮く'] });
+const SODIUM = def('SODIUM', 'ナトリウム', '爆発物', K_POWDER, [205, 205, 190], 8,
+  { dens: 9, cond: 0.12, econd: 0.6, slide: 0.4, desc: '水に触れると激しく反応して水素を出し、ポンポン爆ぜます。反応した水はアルカリ液に変わります。', tags: ['水と激しく反応', '水素発生', '→ アルカリ液'] });
+const FUSE = def('FUSE', '導火線', '爆発物', K_SOLID, [120, 92, 60], 6,
+  { cond: 0.02, econd: 0.2, desc: '火をつけると火花を散らしながら一定の速さで燃え進みます。先に火薬や花火をつなげましょう。', tags: ['一定速度で燃焼', '火/250℃/電気で着火'] });
+const FIREWORK = def('FIREWORK', '花火', '爆発物', K_POWDER, [230, 60, 120], 40,
+  { dens: 12, cond: 0.05, econd: 0.2, slide: 0.6, desc: '着火すると「ヒュ〜」と打ち上がり、空中で色とりどりの火花を散らして開きます。', tags: ['打ち上げ', '色とりどりの火花', '火/200℃/電気'] });
+// 生き物
+const FROG = def('FROG', 'カエル', '生き物', K_POWDER, [70, 170, 70], 20,
+  { dens: 9, cond: 0.06, econd: 0.35, place: 0.04, cap: 120, svg: 'frog', kl: '生物',
+    desc: '水辺でぴょんぴょん跳ね、ゲコゲコ鳴きます。アリ・ハチ・ホタル・ミミズを食べて増えます。水から離れすぎると干からびます。',
+    tags: ['適温 -2〜40℃', 'ジャンプ', '鳴く', '水辺が必要'] });
+const BEE = def('BEE', 'ハチ', '生き物', K_POWDER, [240, 200, 40], 20,
+  { dens: 6, cond: 0.06, econd: 0.35, place: 0.03, cap: 150, svg: 'bee', kl: '生物',
+    desc: 'ブンブン飛び回り、植物の近くではちみつを作って増えます。煙・毒ガス・熱に弱いです。',
+    tags: ['飛行', 'はちみつを作る', '適温 -5〜50℃'] });
+const FIREFLY = def('FIREFLY', 'ホタル', '生き物', K_POWDER, [200, 255, 90], 10,
+  { dens: 6, cond: 0.06, econd: 0.35, place: 0.03, cap: 150, svg: 'firefly', kl: '生物',
+    desc: 'ふわふわ漂いながら、ゆっくり明滅して光ります。水や植物のそばで増えます。周りでは虫の声が聞こえます。',
+    tags: ['発光', '適温 0〜38℃', '水辺で繁殖'] });
+const MOLD = def('MOLD', 'カビ', '生き物', K_SOLID, [120, 140, 90], 30,
+  { cond: 0.04, svg: '', desc: '木・植物・砂糖・はちみつ・亡骸などの有機物を少しずつ侵食して広がります。熱・塩・アルカリに弱いです。',
+    tags: ['有機物を侵食', '70℃で死滅', '塩で枯れる'] });
+
 const NT = EL.length;
 const KIND = new Uint8Array(NT), DENS = new Float32Array(NT), COND = new Float32Array(NT), ECOND = new Float32Array(NT);
 const SLIDE = new Float32Array(NT), FLOW = new Float32Array(NT), SPREAD = new Uint8Array(NT);
@@ -849,10 +945,29 @@ ACIDR[METAL] = 0.02;
 ACIDR[WIRE] = 0.03;
 ACIDR[COIL] = 0.02;
 ACIDR[STONE] = 0.03;
+[GOLD, DIAMOND, OBSIDIAN, MOLTEN, MERCURY, ALKALI, HYDROGEN, CO2, POISON, NEON, CLOUD, PLASMA, EMBER, DRYICE]
+  .forEach(id => { ACIDR[id] = 0; });
+ACIDR[BRICK] = 0.015; ACIDR[CONCRETE] = 0.03; ACIDR[GRAVEL] = 0.03;
+ACIDR[BUZZER] = 0.03; ACIDR[THERMO] = 0.03;
 
 const PW = new Float32Array(NT).fill(1);
 PW[SNOW] = 0.25; PW[ASH] = 0.3; PW[MUD] = 0.6; PW[SEED] = 0.8;
 PW[ANT] = 0.1; PW[WORM] = 0.1; PW[FISH] = 0.2; PW[BIRD] = 0.1; PW[CORPSE] = 0.5;
+PW[SAWDUST] = 0.35; PW[CLAY] = 0.5; PW[GRAVEL] = 0; PW[COAL] = 0.6;
+PW[FROG] = 0.05; PW[BEE] = 0; PW[FIREFLY] = 0; PW[FIREWORK] = 0.6;
+
+// 生き物フラグ（感電・衝撃波・毒ガスで死亡する対象）
+const CREATURE = new Uint8Array(NT);
+[ANT, WORM, FISH, BIRD, FROG, BEE, FIREFLY].forEach(id => { CREATURE[id] = 1; });
+// ゴロゴロ鳴る重い粉体
+const CLATTER = new Float32Array(NT);
+CLATTER[GRAVEL] = 1; CLATTER[COAL] = 0.6;
+// 粘性（毎フレーム動かない確率）
+const VISC = new Float32Array(NT);
+VISC[HONEY] = 0.75; VISC[NAPALM] = 0.45; VISC[MOLTEN] = 0.25; VISC[LAVA] = 0;
+// 有機物（カビ・アルカリの侵食対象）
+const ORGANIC = new Uint8Array(NT);
+[WOOD, PLANT, SEED, SUGAR, HONEY, SAWDUST, CORPSE].forEach(id => { ORGANIC[id] = 1; });
 
 const SVG_ATTR = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const ICONS = {
@@ -876,6 +991,9 @@ const ICONS = {
   worm: `<svg ${SVG_ATTR}><path d="M4 19c3 0 4-4 7-4s4 4 7 4 3-3 3-5-2-4-5-4-4-5-7-5-5 3-5 6"/></svg>`,
   fish: `<svg ${SVG_ATTR}><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>`,
   bird: `<svg ${SVG_ATTR}><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg>`,
+  frog: `<svg ${SVG_ATTR}><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><path d="M5.5 9C3.5 11 3 14 4.5 16.5 6 19 9 20 12 20s6-1 7.5-3.5C21 14 20.5 11 18.5 9"/><path d="M9 14.5c1.8 1.2 4.2 1.2 6 0"/><path d="M4.5 16.5 2 19"/><path d="M19.5 16.5 22 19"/></svg>`,
+  bee: `<svg ${SVG_ATTR}><ellipse cx="12" cy="14" rx="5" ry="6"/><path d="M7.4 12h9.2"/><path d="M7.2 15.5h9.6"/><path d="M12 8c-2-4-7-4-7-1s4 3 7 1"/><path d="M12 8c2-4 7-4 7-1s-4 3-7 1"/><path d="M12 20v2"/></svg>`,
+  firefly: `<svg ${SVG_ATTR}><ellipse cx="12" cy="9" rx="3" ry="4"/><circle cx="12" cy="17" r="3.2"/><path d="M9 7 4 4"/><path d="m15 7 5-3"/><path d="M12 22v.01"/><path d="M6 17h-2"/><path d="M20 17h-2"/></svg>`,
   bone: `<svg ${SVG_ATTR}><path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z"/></svg>`,
   pause: `<svg class="ic-inline" ${SVG_ATTR}><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
   play: `<svg class="ic-inline" ${SVG_ATTR}><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
@@ -965,7 +1083,11 @@ const EV = {
   powder: 0, powderX: 0, liquid: 0, liquidX: 0, flop: 0, flopX: 0,
   splash: 0, splashX: 0, jet: 0, jetX: 0,
   rbHit: 0, rbHitX: 0, rbSfx: 0,
-  spark: 0, sparkX: 0, elecArc: 0
+  spark: 0, sparkX: 0, elecArc: 0,
+  gravel: 0, gravelX: 0, launch: 0, launchX: 0, burst: 0, burstX: 0, thunder: 0, thunderX: 0,
+  hpop: 0, hpopX: 0, fizz: 0, fizzX: 0, therm: 0, thermX: 0, honey: 0, honeyX: 0,
+  merc: 0, mercX: 0, squish: 0, squishX: 0, subl: 0, sublX: 0, fuse: 0, fuseX: 0,
+  croak: 0, croakX: 0, quench: 0, quenchX: 0, rain: 0, rainX: 0
 };
 function resetEV() { for (const k in EV) EV[k] = 0; }
 
@@ -1008,6 +1130,12 @@ function initLife(id) {
     case FISH: return 240;
     case BIRD: return 120;
     case CORPSE: return (1200 + rnd() * 1200) | 0;
+    case FROG: return 600;
+    case BEE: case FIREFLY: return 120;
+    case POISON: return (500 + rnd() * 500) | 0;
+    case PLASMA: return (10 + rnd() * 22) | 0;
+    case EMBER: return (20 + rnd() * 30) | 0;
+    case CLOUD: return (60 + rnd() * 80) | 0;
     default: return 0;
   }
 }
@@ -1059,7 +1187,7 @@ function waterShock(x, y, power) {
       if (nx < 0 || nx >= W) continue;
       const j = ny * W + nx, tj = type[j];
       const d = Math.sqrt(d2), f = power * (1 - d / (R + 1));
-      if (tj === FISH || tj === ANT || tj === WORM || tj === BIRD) {
+      if (CREATURE[tj]) {
         if (f > 1) die(j, temp[j]);
       } else if (KIND[tj] === K_LIQUID) {
         const k = Math.min(VMAXL, f * 0.8) / d;
@@ -1095,6 +1223,150 @@ function explode(x, y, i, ai, power, radius) {
       if (temp[j] < 1500) temp[j] = 1500;
       if (tj === EMPTY && rnd() < 0.3) { place(j, FIRE); temp[j] = 2000; }
     }
+  }
+}
+
+/* ===================== 追加素材の燃焼・花火ヘルパー ===================== */
+// 炎として周りに火をつけるセル
+function isFlame(t, j) {
+  return t === FIRE || t === EMBER || t === PLASMA || t === LAVA || t === MOLTEN ||
+    ((t === COAL || t === NAPALM || t === FUSE || t === THERMITE) && life[j] > 0);
+}
+function nearFlame(x, y) {
+  const j = nb(x, y);
+  return j >= 0 && isFlame(type[j], j);
+}
+// 追加素材の点火処理（火・火花・アーク・電気から共通で呼ぶ）
+function lightUp(i, x, y) {
+  switch (type[i]) {
+    case COAL: if (life[i] <= 0) life[i] = (500 + rnd() * 400) | 0; return true;
+    case NAPALM: if (life[i] <= 0) { life[i] = (300 + rnd() * 220) | 0; EV.ign += 0.3; EV.ignX += x * 0.3; } return true;
+    case FUSE: if (life[i] <= 0) life[i] = 7; return true;
+    case FIREWORK: if (life[i] <= 0) launchFirework(i, x); return true;
+    case THERMITE: if (life[i] <= 0) life[i] = (18 + rnd() * 12) | 0; return true;
+    case HYDROGEN: hydrogenBurn(i, x, y); return true;
+    case ALCOHOL: case SAWDUST: case SUGAR:
+      ignite(i, type[i] === ALCOHOL ? 22 : 18);
+      EV.ign += 0.2; EV.ignX += x * 0.2;
+      return true;
+    case GUNPOWDER: case NITRO:
+      if (temp[i] < 400) temp[i] = 400;
+      return true;
+    case WOOD: case PLANT: case OIL: case GAS: case INSULATOR: case SPONGE: case MOLD:
+      if (rnd() < 0.3) { ignite(i, 30); EV.ign += 0.2; EV.ignX += x * 0.2; }
+      return true;
+  }
+  return false;
+}
+function hydrogenBurn(i, x, y) {
+  const ai = (y >> 2) * AW + (x >> 2);
+  if (rnd() < 0.4) { setType(i, STEAM); temp[i] = 450; }
+  else { ignite(i, 5); temp[i] = 1500; }
+  if (S.air) addP(ai, 0.9);
+  EV.hpop++; EV.hpopX += x;
+}
+function launchFirework(i, x) {
+  life[i] = (26 + rnd() * 26) | 0;
+  shade[i] = (rnd() * 256) | 0;
+  aux[i] = rnd() < 0.5 ? -1 : 1;
+  temp[i] = 250;
+  EV.launch++; EV.launchX += x;
+}
+function spawnEmber(j, vx0, vy0, lifeN, hue, crackle) {
+  place(j, EMBER);
+  lvx[j] = vx0; lvy[j] = vy0;
+  life[j] = lifeN | 0;
+  shade[j] = hue & 255;
+  aux[j] = crackle ? 2 : 0;
+  temp[j] = 900;
+}
+function fireworkBurst(x, y, i) {
+  const hue = shade[i];
+  clearCell(i);
+  const pattern = (rnd() * 4) | 0;  // 0:菊 1:牡丹(リング) 2:柳 3:千輪(多色)
+  const n = 60 + ((rnd() * 30) | 0);
+  const crackle = rnd() < 0.35;
+  for (let k = 0; k < n; k++) {
+    const ang = pattern === 1 ? (k / n) * Math.PI * 2 + rnd() * 0.05 : rnd() * Math.PI * 2;
+    const sp = pattern === 1 ? 1.9 + rnd() * 0.15 : pattern === 2 ? 0.5 + rnd() * 1.0 : 0.5 + rnd() * 1.7;
+    const r = 1 + rnd() * 3;
+    const px = Math.round(x + Math.cos(ang) * r), py = Math.round(y + Math.sin(ang) * r);
+    if (!inb(px, py)) continue;
+    const j = py * W + px;
+    if (type[j] !== EMPTY) continue;
+    const lf = pattern === 2 ? 60 + rnd() * 45 : 30 + rnd() * 35;
+    const h = pattern === 3 ? rnd() * 256 : pattern === 2 ? 28 + rnd() * 6 : hue + rnd() * 22 - 11;
+    spawnEmber(j, Math.cos(ang) * sp, Math.sin(ang) * sp, lf, h, crackle && rnd() < 0.6);
+  }
+  if (S.air) addP((y >> 2) * AW + (x >> 2), 1.6);
+  EV.burst += 1 + (crackle ? 0.5 : 0); EV.burstX += x * (1 + (crackle ? 0.5 : 0));
+}
+function rocketStep(x, y, i) {
+  if (--life[i] <= 0) { fireworkBurst(x, y, i); return; }
+  for (let s = 0; s < 2; s++) {
+    const wob = rnd() < 0.18 ? aux[i] : 0;
+    const nx = x + gUX + wob * gRX, ny = y + gUY + wob * gRY;
+    if (!inb(nx, ny)) { fireworkBurst(x, y, i); return; }
+    const j = ny * W + nx, tj = type[j];
+    if (tj !== EMPTY && (KIND[tj] !== K_GAS || tj === EMBER)) { fireworkBurst(x, y, i); return; }
+    swap(i, j);
+    if (type[i] === EMPTY && rnd() < 0.75) {
+      spawnEmber(i, -gNX * 0.2 + (rnd() - 0.5) * 0.5, -gNY * 0.2 + (rnd() - 0.5) * 0.5, 6 + rnd() * 10, 22 + rnd() * 10, false);
+    }
+    i = j; x = nx; y = ny;
+  }
+}
+// 火花の弾道運動
+function moveEmber(x, y, i) {
+  if (--life[i] <= 0) { if (rnd() < 0.08) setType(i, SMOKE); else clearCell(i); return; }
+  const ai = (y >> 2) * AW + (x >> 2);
+  let ux = (lvx[i] + gNX * 0.03 + (S.air ? vx[ai] * 0.015 : 0)) * 0.972;
+  let uy = (lvy[i] + gNY * 0.03 + (S.air ? vy[ai] * 0.015 : 0)) * 0.972;
+  if (temp[i] < 700) temp[i] = 700;
+  // 燃える物に触れたら着火
+  const k = nb(x, y);
+  if (k >= 0) {
+    const tk = type[k];
+    if (isWet(tk)) { clearCell(i); EV.sizzle += 0.2; EV.sizX += x * 0.2; return; }
+    if (tk !== EMBER && tk !== EMPTY && rnd() < 0.15) lightUp(k, x, y);
+  }
+  const ddx = rr(ux), ddy = rr(uy);
+  const steps = Math.max(Math.abs(ddx), Math.abs(ddy));
+  let cx = x, cy = y, hit = false;
+  for (let s = 1; s <= steps; s++) {
+    const nx = x + Math.round(ddx * s / steps), ny = y + Math.round(ddy * s / steps);
+    if (nx === cx && ny === cy) continue;
+    if (!inb(nx, ny) || type[ny * W + nx] !== EMPTY) { hit = true; break; }
+    cx = nx; cy = ny;
+  }
+  let j = i;
+  if (cx !== x || cy !== y) { j = cy * W + cx; swap(i, j); }
+  if (hit) { ux *= -0.25; uy *= -0.25; }
+  lvx[j] = ux; lvy[j] = uy;
+}
+// 燃え続ける燃料（石炭・ナパーム）
+function burnFuel(x, y, i, liquid) {
+  life[i]--;
+  const hot = liquid ? 1200 : 1000;
+  if (temp[i] < hot) temp[i] = hot;
+  const j = nb(x, y);
+  if (j >= 0) {
+    const tj = type[j];
+    if (!liquid && isWet(tj)) {
+      life[i] = 0; temp[i] = 180; setType(j, STEAM);
+      EV.sizzle += 2; EV.sizX += x * 2;
+      return;
+    }
+    if (tj === CO2 && rnd() < 0.2) { life[i] = 0; temp[i] = 300; return; }
+    if (tj === EMPTY && rnd() < (liquid ? 0.22 : 0.14)) {
+      place(j, FIRE); life[j] = (12 + rnd() * 18) | 0;
+    } else if (tj === EMPTY && !liquid && rnd() < 0.01) {
+      place(j, CO2); temp[j] = 400;
+    } else if (tj !== EMPTY && rnd() < 0.05) lightUp(j, x, y);
+  }
+  if (life[i] <= 0) {
+    if (liquid) { if (rnd() < 0.5) setType(i, SMOKE); else clearCell(i); }
+    else setType(i, ASH);
   }
 }
 
@@ -1526,6 +1798,117 @@ function updateBird(x, y, i, T, p) {
   aux[i] = -aux[i];
 }
 
+function toxicNear(x, y) {
+  const j = nb(x, y);
+  if (j < 0) return false;
+  const tj = type[j];
+  return tj === POISON || (tj === CO2 && rnd() < 0.01) || (tj === SMOKE && rnd() < 0.02);
+}
+
+function updateFrog(x, y, i, T, p) {
+  if (hazard(x, y, i, T, p, -2, 40, 10)) return;
+  if (toxicNear(x, y) && rnd() < 0.2) { die(i, T); return; }
+  let wet = false;
+  for (let k = 0; k < 8; k++) if (isWet(typeAt(x + NX[k], y + NY[k]))) { wet = true; break; }
+  if (wet) life[i] = 1500;
+  else if (--life[i] <= 0) { die(i, T); return; }
+
+  const j = nb(x, y);
+  if (j >= 0) {
+    const tj = type[j];
+    if ((tj === ANT || tj === BEE || tj === FIREFLY || tj === WORM) && rnd() < 0.12) {
+      clearCell(j);
+      if (rnd() < 0.3) spawnNear(x, y, i, FROG);
+    }
+  }
+  if (rnd() < 0.0022) { EV.croak++; EV.croakX += x; }
+
+  const upT = typeAt(x + gUX, y + gUY);
+  if (KIND[upT] === K_LIQUID) {          // 水中: 浮きながら泳ぐ
+    if (rnd() < 0.3) swap(i, (y + gUY) * W + x + gUX);
+    else if (rnd() < 0.3) {
+      const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+      const nx = x + sx, ny = y + sy;
+      if (inb(nx, ny) && KIND[type[ny * W + nx]] === K_LIQUID) swap(i, ny * W + nx); else aux[i] = -aux[i];
+    }
+    return;
+  }
+  const dx = x + gDX, dy = y + gDY;
+  if (isOpen(typeAt(dx, dy))) { if (rnd() < 0.85) swap(i, dy * W + dx); return; }
+  if (rnd() < 0.02) {                    // ジャンプ
+    if (rnd() < 0.3) aux[i] = -aux[i];
+    const h = 3 + ((rnd() * 5) | 0);
+    const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+    let cx = x, cy = y, ci = i;
+    for (let k = 0; k < h; k++) {
+      const nx = cx + sgn(gUX + (k & 1) * sx), ny = cy + sgn(gUY + (k & 1) * sy);
+      if (!inb(nx, ny) || !isOpen(type[ny * W + nx])) break;
+      swap(ci, ny * W + nx); ci = ny * W + nx; cx = nx; cy = ny;
+    }
+    return;
+  }
+  if (rnd() < 0.06) {
+    const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+    if (!fly(i, x, y, sx, sy)) aux[i] = -aux[i];
+  }
+}
+
+function updateBee(x, y, i, T, p) {
+  if (hazard(x, y, i, T, p, -5, 50, 8)) return;
+  if (toxicNear(x, y)) { die(i, T); return; }
+  const upT = typeAt(x + gUX, y + gUY);
+  if (KIND[upT] === K_LIQUID) {
+    if (--life[i] <= 0) { die(i, T); return; }
+    if (rnd() < 0.4) swap(i, (y + gUY) * W + x + gUX);
+    return;
+  }
+  life[i] = 120;
+  const j = nb(x, y);
+  if (j >= 0 && type[j] === PLANT) {
+    if (rnd() < 0.006 && TC[HONEY] < 1500) {
+      const k = nb(x, y);
+      if (k >= 0 && type[k] === EMPTY) { place(k, HONEY); TC[HONEY]++; }
+    }
+    if (rnd() < 0.0015) spawnNear(x, y, i, BEE);
+  }
+  if (S.air && airPush(x, y, i, K_GAS)) return;
+  if (rnd() < 0.25) return;
+  if (rnd() < 0.03) aux[i] = -aux[i];
+  let near = false;
+  for (let k = 1; k <= 4; k++) if (!isOpen(typeAt(x + gDX * k, y + gDY * k))) { near = true; break; }
+  const r = rnd();
+  const v = near ? (r < 0.55 ? 1 : r < 0.7 ? -1 : 0) : (r < 0.33 ? 1 : r < 0.66 ? -1 : 0);
+  const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+  if (fly(i, x, y, sgn(sx + v * gUX), sgn(sy + v * gUY))) return;
+  if (v !== 0 && fly(i, x, y, v * gUX, v * gUY)) return;
+  aux[i] = -aux[i];
+}
+
+function updateFirefly(x, y, i, T, p) {
+  if (hazard(x, y, i, T, p, 0, 38, 6)) return;
+  if (toxicNear(x, y)) { die(i, T); return; }
+  const upT = typeAt(x + gUX, y + gUY);
+  if (KIND[upT] === K_LIQUID) {
+    if (--life[i] <= 0) { die(i, T); return; }
+    if (rnd() < 0.4) swap(i, (y + gUY) * W + x + gUX);
+    return;
+  }
+  life[i] = 120;
+  const j = nb(x, y);
+  if (j >= 0 && (isWet(type[j]) || type[j] === PLANT) && rnd() < 0.0008) spawnNear(x, y, i, FIREFLY);
+  if (S.air && airPush(x, y, i, K_GAS)) return;
+  if (rnd() < 0.7) return;
+  if (rnd() < 0.05) aux[i] = -aux[i];
+  let near = false;
+  for (let k = 1; k <= 3; k++) if (!isOpen(typeAt(x + gDX * k, y + gDY * k))) { near = true; break; }
+  const r = rnd();
+  const v = near ? (r < 0.5 ? 1 : 0) : (r < 0.3 ? 1 : r < 0.62 ? -1 : 0);
+  const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+  if (rnd() < 0.5 && fly(i, x, y, sgn(sx + v * gUX), sgn(sy + v * gUY))) return;
+  if (v !== 0 && fly(i, x, y, v * gUX, v * gUY)) return;
+  if (!fly(i, x, y, sx, sy)) aux[i] = -aux[i];
+}
+
 /* ===================== 反応・相変化 ===================== */
 function react(x, y, i, t) {
   const T = temp[i];
@@ -1559,6 +1942,9 @@ function react(x, y, i, t) {
     case WORM: updateWorm(x, y, i, T, p); return true;
     case FISH: updateFish(x, y, i, T, p); return true;
     case BIRD: updateBird(x, y, i, T, p); return true;
+    case FROG: updateFrog(x, y, i, T, p); return true;
+    case BEE: updateBee(x, y, i, T, p); return true;
+    case FIREFLY: updateFirefly(x, y, i, T, p); return true;
 
     case CORPSE:
       if (T > 250 && rnd() < 0.05) { ignite(i, 30); return true; }
@@ -1571,11 +1957,13 @@ function react(x, y, i, t) {
       return true;
 
     case METAL:
-      if (T > 1538 && rnd() < 0.01) setType(i, LAVA);
+      if (T > 1538 && rnd() < 0.01) { setType(i, MOLTEN); aux[i] = 1; return true; }
+      j = nb(x, y);
+      if (j >= 0 && ((type[j] === SALTWATER && rnd() < 0.0015) || (type[j] === WATER && rnd() < 0.0002))) setType(i, RUST);
       return true;
 
     case WIRE:
-      if (T > 1085 && rnd() < 0.02) setType(i, LAVA);
+      if (T > 1085 && rnd() < 0.02) { setType(i, MOLTEN); aux[i] = 1; }
       return true;
 
     case BATTERY:
@@ -1629,6 +2017,7 @@ function react(x, y, i, t) {
       }
       j = nb(x, y);
       if (j >= 0 && type[j] === WATER && rnd() < 0.02) setType(j, PLANT);
+      else if (j >= 0 && type[j] === CO2 && rnd() < 0.05) { clearCell(j); if (life[i] < 6) life[i] += 3; }
       return true;
 
     case ICE: {
@@ -1757,6 +2146,13 @@ function react(x, y, i, t) {
       return false;
 
     case LAVA:
+      j = nb(x, y);
+      if (j >= 0 && isWet(type[j]) && rnd() < 0.25) {
+        setType(j, STEAM); temp[j] = 300;
+        EV.quench++; EV.quenchX += x;
+        if (S.air) addP(ai, 0.15);
+        if (rnd() < 0.5) { setType(i, OBSIDIAN); temp[i] = 700; return true; }
+      }
       if (T < 900) {
         if (rnd() < 0.008) { setType(i, STONE); EV.solid++; EV.solidX += x; return true; }
         temp[i] = 900;
@@ -1811,6 +2207,8 @@ function react(x, y, i, t) {
       j = nb(x, y);
       if (j >= 0) {
         tj = type[j];
+        if (tj === CO2 && rnd() < 0.5) { setType(i, SMOKE); return true; }
+        if (tj !== EMPTY && tj !== FIRE && rnd() < 0.02) lightUp(j, x, y);
         if (tj === WATER || tj === SALTWATER || tj === SNOW) {
           setType(i, SMOKE);
           temp[j] += 40;
@@ -1820,6 +2218,296 @@ function react(x, y, i, t) {
       }
       return false;
     }
+
+    /* ---------- 追加素材 ---------- */
+    case COAL:
+      if (life[i] > 0) { burnFuel(x, y, i, false); return false; }
+      if (T > 400 && rnd() < 0.02) lightUp(i, x, y);
+      return false;
+
+    case NAPALM:
+      if (life[i] > 0) { burnFuel(x, y, i, true); return rnd() < 0.7; }
+      if (T > 150 || nearFlame(x, y)) lightUp(i, x, y);
+      return rnd() < VISC[t];
+
+    case SAWDUST:
+      if ((T > 220 && rnd() < 0.1) || (rnd() < 0.2 && nearFlame(x, y))) { lightUp(i, x, y); return true; }
+      return false;
+
+    case GRAVEL:
+      if (T > 1200 && rnd() < 0.01) { setType(i, LAVA); return true; }
+      return false;
+
+    case SUGAR:
+      j = nb(x, y);
+      if (j >= 0 && isWet(type[j]) && rnd() < 0.03) { clearCell(i); EV.fizz += 0.05; EV.fizzX += x * 0.05; return true; }
+      if (T > 186 && rnd() < 0.03) { setType(i, rnd() < 0.4 ? SMOKE : ASH); return true; }
+      return false;
+
+    case CLAY:
+      if (T > 800 && rnd() < 0.01) { setType(i, BRICK); EV.solid += 0.3; EV.solidX += x * 0.3; return true; }
+      return false;
+
+    case CEMENT:
+      j = nb(x, y);
+      if (j >= 0 && isWet(type[j]) && rnd() < 0.02) { clearCell(j); setType(i, CONCRETE); return true; }
+      return false;
+
+    case RUST: return false;
+
+    case THERMITE:
+      if (life[i] > 0) {
+        temp[i] = 2800;
+        EV.therm++; EV.thermX += x;
+        for (let k = 0; k < 8; k++) {
+          const nx = x + NX[k], ny = y + NY[k];
+          if (!inb(nx, ny)) continue;
+          const q = ny * W + nx, tq = type[q];
+          if (tq !== WALL && tq !== DIAMOND && temp[q] < 2000) temp[q] = 2000;
+        }
+        j = nb(x, y);
+        if (j >= 0 && type[j] === EMPTY) {
+          if (rnd() < 0.4) {
+            const a = rnd() * Math.PI * 2, sp = 0.6 + rnd() * 1.6;
+            spawnEmber(j, Math.cos(a) * sp - gNX * 0.6, Math.sin(a) * sp - gNY * 0.6, 8 + rnd() * 18, 30 + rnd() * 20, false);
+          } else if (rnd() < 0.08) { place(j, PLASMA); }
+        }
+        if (--life[i] <= 0) { setType(i, MOLTEN); temp[i] = 2600; aux[i] = 1; }
+        return true;
+      }
+      if (T > 600) lightUp(i, x, y);
+      return false;
+
+    case HONEY:
+      if (T > 200 && rnd() < 0.03) { setType(i, rnd() < 0.5 ? SMOKE : ASH); return true; }
+      return rnd() < VISC[t];
+
+    case MERCURY:
+      if (T > 357 && rnd() < 0.02) { setType(i, POISON); temp[i] = 360; return true; }
+      return false;
+
+    case ALCOHOL:
+      if (T > 360 || (rnd() < 0.4 && nearFlame(x, y))) { lightUp(i, x, y); return true; }
+      if (T > 78) {
+        if (rnd() < 0.03) { setType(i, GAS); EV.boil += 0.5; EV.boilX += x * 0.5; return true; }
+        temp[i] = 78;
+      }
+      return false;
+
+    case MOLTEN:
+      j = nb(x, y);
+      if (j >= 0 && isWet(type[j])) {
+        setType(j, STEAM); temp[j] = 400; temp[i] -= 220;
+        EV.quench++; EV.quenchX += x;
+        if (S.air) addP(ai, 0.3);
+      } else if (j >= 0 && type[j] !== EMPTY && rnd() < 0.03) lightUp(j, x, y);
+      if (temp[i] < 1500) {
+        if (rnd() < 0.01) { setType(i, aux[i] === 2 ? GOLD : METAL); EV.solid += 0.5; EV.solidX += x * 0.5; return true; }
+        temp[i] = 1500;
+      }
+      return rnd() < VISC[t];
+
+    case ALKALI:
+      j = nb(x, y);
+      if (j >= 0) {
+        tj = type[j];
+        if (tj === ACID) {
+          setType(i, SALTWATER); setType(j, SALTWATER);
+          temp[i] += 45; temp[j] += 45;
+          EV.fizz += 2; EV.fizzX += x * 2;
+          return true;
+        }
+        if ((ORGANIC[tj] || tj === MOLD) && rnd() < 0.012) {
+          if (rnd() < 0.3) setType(j, SMOKE); else clearCell(j);
+          EV.fizz += 0.3; EV.fizzX += x * 0.3;
+        } else if (CREATURE[tj] && rnd() < 0.05) die(j, temp[j]);
+      }
+      return false;
+
+    case HYDROGEN:
+      if (T > 500 || nearFlame(x, y)) { hydrogenBurn(i, x, y); return true; }
+      return false;
+
+    case CO2:
+      j = nb(x, y);
+      if (j >= 0) {
+        tj = type[j];
+        if (tj === FIRE) setType(j, SMOKE);
+        else if (CREATURE[tj] && tj !== FISH && rnd() < 0.002) die(j, temp[j]);
+      }
+      return false;
+
+    case POISON:
+      if (--life[i] <= 0) { clearCell(i); return true; }
+      j = nb(x, y);
+      if (j >= 0) {
+        tj = type[j];
+        if (CREATURE[tj] && rnd() < 0.2) die(j, temp[j]);
+        else if ((tj === PLANT || tj === SEED || tj === MOLD) && rnd() < 0.006) setType(j, ASH);
+      }
+      return false;
+
+    case NEON: return false;
+
+    case CLOUD: {
+      if (life[i] <= 0) { if (rnd() < 0.004) { clearCell(i); return true; } }
+      else if (rnd() < Math.min(0.005, 1.1 / Math.max(1, TC[CLOUD]))) {
+        const bx = x + gDX, by = y + gDY;
+        if (inb(bx, by) && type[by * W + bx] === EMPTY) {
+          const b = by * W + bx;
+          place(b, T < 0 ? SNOW : WATER);
+          temp[b] = Math.min(T, 15);
+          if (KIND[type[b]] === K_LIQUID) { lvx[b] = gNX * 0.6; lvy[b] = gNY * 0.6; }
+          life[i]--;
+          EV.rain++; EV.rainX += x;
+        }
+      }
+      j = nb(x, y);
+      if (j >= 0 && type[j] === STEAM && rnd() < 0.05) { setType(j, CLOUD); }
+      // 落雷
+      if (TC[CLOUD] > 150 && rnd() < 0.0035 / TC[CLOUD]) {
+        let tx = x, ty = y, found = false;
+        for (let k = 1; k < 160; k++) {
+          const nx = x + gDX * k + (((rnd() * 3) | 0) - 1) * (k % 4 === 0 ? 1 : 0);
+          const ny = y + gDY * k;
+          if (!inb(nx, ny)) break;
+          const q = type[ny * W + nx];
+          if (q !== EMPTY && KIND[q] !== K_GAS) { tx = nx; ty = ny; found = k > 6; break; }
+        }
+        if (found) {
+          spawnArc(x + 0.5, y + 0.5, tx + 0.5, ty + 0.5, 1.5);
+          EV.thunder++; EV.thunderX += x;
+        }
+      }
+      if (S.air && airPush(x, y, i, K_GAS)) return true;
+      if (rnd() < 0.06) {
+        if (rnd() < 0.01) aux[i] = -aux[i];
+        const sx = aux[i] > 0 ? gRX : gLX, sy = aux[i] > 0 ? gRY : gLY;
+        const v = rnd() < 0.15 ? (rnd() < 0.5 ? 1 : -1) : 0;
+        const nx = x + sgn(sx + v * gUX), ny = y + sgn(sy + v * gUY);
+        if (inb(nx, ny) && type[ny * W + nx] === EMPTY) swap(i, ny * W + nx);
+      }
+      return true;
+    }
+
+    case PLASMA:
+      if (--life[i] <= 0) { if (rnd() < 0.3) setType(i, FIRE); else clearCell(i); return true; }
+      if (T < 2500) temp[i] = 2500;
+      j = nb(x, y);
+      if (j >= 0 && type[j] !== EMPTY && rnd() < 0.2) lightUp(j, x, y);
+      return false;
+
+    case EMBER: moveEmber(x, y, i); return true;
+
+    case BRICK:
+      if (p > 40 && rnd() < 0.05) { setType(i, GRAVEL); EV.crush++; EV.crushX += x; return true; }
+      if (T > 1600 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case CONCRETE:
+      if (Math.abs(p) > 30 && rnd() < 0.05) { setType(i, GRAVEL); EV.crush++; EV.crushX += x; return true; }
+      if (T > 1500 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case OBSIDIAN:
+      if (Math.abs(p) > 25 && rnd() < 0.05) { setType(i, GRAVEL); EV.glass += 0.5; EV.glassX += x * 0.5; return true; }
+      if (T > 1100 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case DRYICE:
+      if (T > -78) {
+        if (rnd() < 0.004) {
+          setType(i, CO2); temp[i] = -60;
+          if (S.air) addP(ai, 0.15);
+          EV.subl++; EV.sublX += x;
+          return true;
+        }
+        temp[i] = -78;
+      }
+      j = nb(x, y);
+      if (j >= 0 && isWet(type[j]) && rnd() < 0.02) {   // 水中でボコボコ泡立つ
+        const k = (y + gUY) * W + x + gUX;
+        if (inb(x + gUX, y + gUY) && isWet(type[k])) { setType(k, CO2); temp[k] = 0; }
+        EV.subl += 1.5; EV.sublX += x * 1.5;
+      }
+      return true;
+
+    case GOLD:
+      if (T > 1064 && rnd() < 0.01) { setType(i, MOLTEN); aux[i] = 2; }
+      return true;
+
+    case DIAMOND:
+      if (T > 900 && rnd() < 0.004) { ignite(i, 40); EV.ign += 0.2; EV.ignX += x * 0.2; }
+      return true;
+
+    case SPONGE:
+      if (T > 250 && rnd() < 0.03) { ignite(i, 40); return true; }
+      j = nb(x, y);
+      if (j >= 0 && isWet(type[j]) && life[i] < 40 && rnd() < 0.15) {
+        clearCell(j); life[i]++;
+        EV.squish += 0.15; EV.squishX += x * 0.15;
+      } else if (life[i] > 0 && (Math.abs(p) > 3 || T > 100) && rnd() < 0.2 && j >= 0 && type[j] === EMPTY) {
+        place(j, T > 100 ? STEAM : WATER);
+        life[i]--;
+        EV.squish += 0.3; EV.squishX += x * 0.3;
+      }
+      return true;
+
+    case BUZZER:
+    case THERMO:
+      if (T > 1400 && rnd() < 0.01) setType(i, LAVA);
+      return true;
+
+    case SODIUM:
+      j = nb(x, y);
+      if (j >= 0 && isWet(type[j]) && rnd() < 0.12) {
+        setType(j, ALKALI); temp[j] += 60;
+        setType(i, HYDROGEN); temp[i] = 650;
+        if (S.air) addP(ai, 0.5);
+        EV.fizz += 1.5; EV.fizzX += x * 1.5;
+        return true;
+      }
+      return false;
+
+    case FUSE:
+      if (life[i] > 0) {
+        temp[i] = 900;
+        EV.fuse++; EV.fuseX += x;
+        j = nb(x, y);
+        if (j >= 0 && type[j] === EMPTY && rnd() < 0.5) {
+          const a = rnd() * Math.PI * 2, sp = 0.4 + rnd() * 0.9;
+          spawnEmber(j, Math.cos(a) * sp, Math.sin(a) * sp, 5 + rnd() * 9, 26 + rnd() * 12, false);
+        }
+        if (--life[i] <= 0) {
+          for (let k = 0; k < 8; k++) {
+            const nx = x + NX[k], ny = y + NY[k];
+            if (!inb(nx, ny)) continue;
+            const q = ny * W + nx, tq = type[q];
+            if (tq === FUSE) { if (life[q] <= 0) life[q] = 6 + ((rnd() * 3) | 0); }
+            else if (tq !== EMPTY) lightUp(q, nx, ny);
+          }
+          setType(i, ASH); temp[i] = 400;
+        }
+        return true;
+      }
+      if (T > 250 || nearFlame(x, y)) lightUp(i, x, y);
+      return true;
+
+    case FIREWORK:
+      if (life[i] > 0) { rocketStep(x, y, i); return true; }
+      if (T > 200 || nearFlame(x, y)) { lightUp(i, x, y); return true; }
+      return false;
+
+    case MOLD:
+      if (T > 70 && rnd() < 0.05) { setType(i, T > 200 ? FIRE : ASH); return true; }
+      if (T < -10) return true;
+      j = nb(x, y);
+      if (j >= 0) {
+        tj = type[j];
+        if (ORGANIC[tj] && rnd() < 0.006) setType(j, MOLD);
+        else if ((tj === SALT || tj === ALKALI) && rnd() < 0.05) { setType(i, ASH); return true; }
+      }
+      return true;
 
     default:
       return KIND[t] === K_SOLID;
@@ -1875,12 +2563,19 @@ function movePowder(x, y, i, t) {
     const u = uy * W + ux, tu = type[u];
     if (KIND[tu] === K_LIQUID && DENS[tu] > DENS[t] && rnd() < 0.25) { swap(i, u); return; }
   }
-  if (tryMove(i, x, y, gDX, gDY)) { EV.powder += PW[t]; EV.powderX += x * PW[t]; return; }
+  if (tryMove(i, x, y, gDX, gDY)) {
+    EV.powder += PW[t]; EV.powderX += x * PW[t];
+    if (CLATTER[t]) { EV.gravel += CLATTER[t]; EV.gravelX += x * CLATTER[t]; }
+    return;
+  }
   if (rnd() < SLIDE[t]) {
     const ok = rnd() < 0.5
       ? (tryMove(i, x, y, gA1X, gA1Y) || tryMove(i, x, y, gA2X, gA2Y))
       : (tryMove(i, x, y, gA2X, gA2Y) || tryMove(i, x, y, gA1X, gA1Y));
-    if (ok) { EV.powder += PW[t]; EV.powderX += x * PW[t]; }
+    if (ok) {
+      EV.powder += PW[t]; EV.powderX += x * PW[t];
+      if (CLATTER[t]) { EV.gravel += CLATTER[t]; EV.gravelX += x * CLATTER[t]; }
+    }
   }
 }
 
@@ -1888,7 +2583,7 @@ function movePowder(x, y, i, t) {
 function moveBallistic(x, y, i, t) {
   let ux = (lvx[i] + gNX * G_ACC) * 0.996, uy = (lvy[i] + gNY * G_ACC) * 0.996;
   let sp = Math.hypot(ux, uy);
-  const cap = t === LAVA ? 3 : VMAXL;
+  const cap = t === LAVA || VISC[t] > 0.3 ? 3 : VMAXL;
   if (sp > cap) { ux *= cap / sp; uy *= cap / sp; sp = cap; }
   const ddx = rr(ux), ddy = rr(uy);
   const steps = Math.max(Math.abs(ddx), Math.abs(ddy));
@@ -1914,9 +2609,15 @@ function moveBallistic(x, y, i, t) {
     lvx[j] = ux * 0.9; lvy[j] = uy * 0.9;
     return;
   }
-  if (sp > 1.2) { const w = Math.min(4, sp) * 0.3; EV.splash += w; EV.splashX += cx * w; }
+  if (sp > 1.2) {
+    const w = Math.min(4, sp) * 0.3;
+    if (t === MERCURY) { EV.merc += w; EV.mercX += cx * w; }
+    else if (t === HONEY || t === NAPALM) { EV.honey += w; EV.honeyX += cx * w; }
+    else if (t === MOLTEN || t === LAVA) { /* 溶けた物は水しぶき音なし */ }
+    else { EV.splash += w; EV.splashX += cx * w; }
+  }
   // 固いものに勢いよく当たるとしぶきが跳ねる
-  if (sp > 2 && t !== LAVA && (blk < 0 || KIND[type[blk]] !== K_LIQUID) && rnd() < 0.4) {
+  if (sp > 2 && t !== LAVA && VISC[t] < 0.3 && (blk < 0 || KIND[type[blk]] !== K_LIQUID) && rnd() < 0.4) {
     const s = rnd() < 0.5;
     const lx = s ? gRX : gLX, ly = s ? gRY : gLY, li = 1 / Math.hypot(lx, ly);
     const a = sp * (0.2 + 0.25 * rnd()), b = sp * 0.25 * rnd();
@@ -1964,7 +2665,9 @@ function moveLiquid(x, y, i, t) {
 }
 
 function moveGas(x, y, i, t) {
-  const v = rnd() < RISE[t] ? 1 : (rnd() < 0.3 ? -1 : 0);
+  const rs = RISE[t];
+  const v = rs >= 0 ? (rnd() < rs ? 1 : (rnd() < 0.3 ? -1 : 0))
+                    : (rnd() < -rs ? -1 : (rnd() < 0.15 ? 1 : 0));
   const s = ((rnd() * 3) | 0) - 1;
   const dx = sgn(v * gUX + s * gRX), dy = sgn(v * gUY + s * gRY);
   if (dx === 0 && dy === 0) return;
@@ -2057,8 +2760,10 @@ function spawnArc(x0, y0, x1, y1, power = 1.0) {
       else if ((tj === WOOD || tj === PLANT || tj === OIL || tj === GAS) && rnd() < 0.45) {
         ignite(j, 35);
         EV.ign += 0.3; EV.ignX += xx * 0.3;
-      } else if (tj === ANT || tj === WORM || tj === FISH || tj === BIRD) {
+      } else if (CREATURE[tj]) {
         die(j, Math.max(temp[j], 95));
+      } else if (tj >= FIRST_NEW && rnd() < 0.6) {
+        lightUp(j, xx, yy);
       }
     }
   }
@@ -2123,7 +2828,12 @@ function findArcTarget(ox, oy, maxR, minR, skipTesla) {
   return bestX >= 0 ? { x: bestX, y: bestY } : null;
 }
 
+// ブザー（16音階）とネオンの通電状態（サウンド用）
+const BZ_N = 16;
+const BZ = new Float32Array(BZ_N), BZX = new Float32Array(BZ_N);
+const ELS = { neon: 0, neonX: 0 };
 function updateElectricity() {
+  BZ.fill(0); BZX.fill(0); ELS.neon = 0; ELS.neonX = 0;
   for (let k = arcs.length - 1; k >= 0; k--) {
     if (--arcs[k].life <= 0) arcs.splice(k, 1);
   }
@@ -2137,6 +2847,9 @@ function updateElectricity() {
     for (let x = 0; x < W; x++) {
       const i = row + x, t = type[i];
       if (t === BATTERY) {
+        charge[i] = 1.0;
+        hq[qt++] = i;
+      } else if (t === THERMO && temp[i] > 80) {
         charge[i] = 1.0;
         hq[qt++] = i;
       } else if (t === TESLA) {
@@ -2185,8 +2898,9 @@ function updateElectricity() {
     if (ECOND[t] <= 0) continue;
     const x = i % W, y = (i / W) | 0;
 
-    const baseAtt = (t === WIRE || t === BATTERY || t === TESLA) ? 0.997
-                  : (t === METAL || t === LAMP || t === COIL) ? 0.992
+    const baseAtt = (t === WIRE || t === BATTERY || t === TESLA || t === GOLD || t === THERMO) ? 0.997
+                  : (t === METAL || t === LAMP || t === COIL || t === BUZZER || t === MERCURY || t === PLASMA) ? 0.992
+                  : (t === NEON) ? 0.97
                   : (t === SALTWATER || t === ACID) ? 0.965
                   : (t === WATER) ? 0.88
                   : 0.91;
@@ -2230,8 +2944,8 @@ function updateElectricity() {
             if (inb(ux, uy)) {
               const u = uy * W + ux;
               if (type[u] === EMPTY || type[u] === WATER || type[u] === SALTWATER) {
-                if (type[u] === EMPTY) place(u, rnd() < 0.68 ? GAS : STEAM);
-                else setType(i, rnd() < 0.68 ? GAS : STEAM);
+                if (type[u] === EMPTY) place(u, rnd() < 0.68 ? HYDROGEN : STEAM);
+                else setType(i, rnd() < 0.68 ? HYDROGEN : STEAM);
                 EV.spark += 0.05; EV.sparkX += x * 0.05;
               }
             }
@@ -2243,9 +2957,16 @@ function updateElectricity() {
         explode(x, y, i, (y >> 2) * AW + (x >> 2), 4, 1);
       } else if (t === C4 && c > 0.22) {
         explode(x, y, i, (y >> 2) * AW + (x >> 2), 10, 2);
-      } else if ((t === FISH || t === ANT || t === WORM || t === BIRD) && c > 0.28) {
+      } else if (CREATURE[t] && c > 0.28) {
         die(i, Math.max(temp[i], 85));
         EV.spark += 0.35; EV.sparkX += x * 0.35;
+      } else if (t === BUZZER) {
+        const note = Math.max(0, Math.min(BZ_N - 1, ((H - 1 - y) * BZ_N / H) | 0));
+        BZ[note] += c; BZX[note] += x * c;
+      } else if (t === NEON) {
+        ELS.neon += c; ELS.neonX += x * c;
+      } else if ((t === FUSE || t === FIREWORK || t === THERMITE) && c > 0.24) {
+        lightUp(i, x, y);
       }
     }
   }
@@ -3046,9 +3767,11 @@ const SFX = (() => {
   let white, pink, brown, clipCurve;
   let onState = null, sessionDone = false, keepAlive = null;
   const L = {};
-  const pend = { boomP: 0, boomX: 0, glassN: 0, glassX: 0, ignN: 0, ignX: 0 };
-  const last = { boom: -1, glass: -1, ign: -1, crack: -1, crunch: -1, drip: -1, rb: -1 };
-  const ema = { boil: 0, siz: 0, liquid: 0, powder: 0, acid: 0, jet: 0 };
+  const pend = { boomP: 0, boomX: 0, glassN: 0, glassX: 0, ignN: 0, ignX: 0, burstN: 0, burstX: 0 };
+  const last = { boom: -1, glass: -1, ign: -1, crack: -1, crunch: -1, drip: -1, rb: -1,
+    burst: -1, thunder: -1, launch: -1, hpop: -1, croak: -1, merc: -1, honey: -1, squish: -1, quench: -1 };
+  const ema = { boil: 0, siz: 0, liquid: 0, powder: 0, acid: 0, jet: 0,
+    gravel: 0, therm: 0, fizz: 0, fuse: 0, subl: 0, rain: 0 };
 
   const panX = x => Math.max(-1, Math.min(1, (x / W) * 2 - 1)) * 0.8;
   const cnt = l => { const f = Math.floor(l); return f + (rnd() < l - f ? 1 : 0); };
@@ -3408,6 +4131,202 @@ const SFX = (() => {
     if (rnd() < 0.5) bubble(out, t + 0.01 + rnd() * 0.03, 500 + rnd() * 900, 0.02 + rnd() * 0.03, amp * 0.6, 1.8 + rnd());
   }
 
+
+  /* ---- 追加素材の効果音 ---- */
+  // 打ち上げ花火「ヒュ〜〜」
+  function launchSnd(x) {
+    const t = ctx.currentTime + 0.005;
+    const dur = 0.85 + rnd() * 0.6;
+    const out = oneShotBus(panX(x), 0.35, dur + 1.2);
+    const o = ctx.createOscillator();
+    const f0 = 650 + rnd() * 350, f1 = 2100 + rnd() * 1500;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 8 + rnd() * 6;
+    const vg = ctx.createGain();
+    vg.gain.value = 18 + rnd() * 20;
+    vib.connect(vg); vg.connect(o.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.055, t + 0.1);
+    g.gain.setValueAtTime(0.055, t + dur * 0.75);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.05); vib.start(t); vib.stop(t + dur + 0.05);
+    const s = noise(pink, t, dur);
+    const bp = filt('bandpass', 1800, 0.9);
+    bp.frequency.setValueAtTime(1800, t);
+    bp.frequency.exponentialRampToValueAtTime(4200, t + dur);
+    chain(s, bp, gainEnv(t, 0.03, 0.16, dur), out);
+    grain(out, t, brown, 'lowpass', 220, 0.7, 0.14, 0.45);
+    grain(out, t, white, 'bandpass', 1400, 1, 0.03, 0.18);
+  }
+  // 花火の開花「ドーン！…パチパチパチ」
+  function fwBurst(n, x) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.7, 4.5);
+    grain(out, t, white, 'highpass', 1100, 0.7, 0.045, 0.55);
+    const s = noise(brown, t, 1.8);
+    const lp = filt('lowpass', 1500, 0.7);
+    lp.frequency.setValueAtTime(1500, t);
+    lp.frequency.exponentialRampToValueAtTime(70, t + 1.3);
+    const pre = ctx.createGain();
+    pre.gain.value = 2.4;
+    const ws = ctx.createWaveShaper();
+    ws.curve = clipCurve;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.85, t + 0.005);
+    g.gain.setTargetAtTime(0.0001, t + 0.03, 0.28);
+    chain(s, lp, pre, ws, g, out);
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(72, t);
+    o.frequency.exponentialRampToValueAtTime(30, t + 0.55);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.linearRampToValueAtTime(0.55, t + 0.006);
+    og.gain.setTargetAtTime(0.0001, t + 0.02, 0.2);
+    o.connect(og); og.connect(out);
+    o.start(t); o.stop(t + 1.6);
+    const crack = n > 1.2;
+    const m = crack ? 80 : 26;
+    for (let k = 0; k < m; k++) {
+      const dt = 0.32 + Math.pow(rnd(), 0.8) * (crack ? 1.7 : 1.0);
+      const fade = Math.max(0.15, 1 - (dt - 0.32) / 2.2);
+      if (crack) {
+        grain(out, t + dt, white, 'highpass', 2200 + rnd() * 3500, 0.7, 0.003 + rnd() * 0.009, (0.06 + rnd() * 0.14) * fade);
+        if (rnd() < 0.3) grain(out, t + dt, brown, 'lowpass', 500, 0.7, 0.02, 0.06 * fade);
+      } else {
+        grain(out, t + dt, white, 'bandpass', 3000 + rnd() * 5000, 3, 0.003 + rnd() * 0.008, (0.02 + rnd() * 0.05) * fade);
+      }
+    }
+    if (!crack) for (let k = 0; k < 14; k++) ring(out, t + 0.2 + rnd() * 1.0, 3200 + rnd() * 5000, 0.05 + rnd() * 0.12, 0.012 + rnd() * 0.02);
+  }
+  // 雷鳴「バリッ…ゴロゴロゴロ」
+  function thunderSnd(x) {
+    const t = ctx.currentTime + 0.005;
+    const D = 4 + rnd() * 2.5;
+    const out = oneShotBus(panX(x), 0.6, D + 2.5);
+    grain(out, t, white, 'highpass', 1600, 0.6, 0.09, 0.75);
+    for (let k = 0; k < 8; k++) {
+      grain(out, t + rnd() * 0.18, white, 'bandpass', 700 + rnd() * 2800, 1, 0.02 + rnd() * 0.05, 0.25 + rnd() * 0.35);
+    }
+    const rolls = 3 + ((rnd() * 3) | 0);
+    for (let r = 0; r < rolls; r++) {
+      const st = t + 0.08 + r * (0.45 + rnd() * 0.8);
+      const len = 1.2 + rnd() * 2.0;
+      const sN = noise(brown, st, Math.min(4.4, len + 0.6));
+      const lp = filt('lowpass', 700, 0.6);
+      lp.frequency.setValueAtTime(650 + rnd() * 300, st);
+      lp.frequency.exponentialRampToValueAtTime(80, st + len);
+      const pre = ctx.createGain();
+      pre.gain.value = 2.6;
+      const ws = ctx.createWaveShaper();
+      ws.curve = clipCurve;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(Math.max(0.25, 0.85 - r * 0.13), st + 0.12 + rnd() * 0.25);
+      g.gain.setTargetAtTime(0.0001, st + 0.3, len * 0.33);
+      chain(sN, lp, pre, ws, g, out);
+    }
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(58, t);
+    o.frequency.exponentialRampToValueAtTime(26, t + 1.6);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.linearRampToValueAtTime(0.6, t + 0.03);
+    og.gain.setTargetAtTime(0.0001, t + 0.1, 0.6);
+    o.connect(og); og.connect(out);
+    o.start(t); o.stop(t + 3.5);
+  }
+  // 水素の爆燃「ポンッ」
+  function hpopSnd(x, amp) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.3, 0.8);
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(380 + rnd() * 220, t);
+    o.frequency.exponentialRampToValueAtTime(85, t + 0.09);
+    chain(o, gainEnv(t, 0.001, amp * 0.9, 0.12), out);
+    o.start(t); o.stop(t + 0.2);
+    grain(out, t, white, 'bandpass', 1400 + rnd() * 1600, 0.8, 0.025, amp * 0.7);
+    grain(out, t, brown, 'lowpass', 320, 0.7, 0.12, amp * 0.7);
+  }
+  // カエル「ゲコゲコ」
+  function croakSnd(x) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.28, 1.2);
+    const base = 85 + rnd() * 70;
+    const pulses = 2 + ((rnd() * 2) | 0);
+    const fA = 600 + rnd() * 260, fB = 1350 + rnd() * 450;
+    for (let k = 0; k < pulses; k++) {
+      const tt = t + k * (0.12 + rnd() * 0.03);
+      const dur = 0.07 + rnd() * 0.035;
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(base * 1.12, tt);
+      o.frequency.linearRampToValueAtTime(base * 0.86, tt + dur);
+      const am = ctx.createGain();
+      am.gain.value = 0.5;
+      const lfo = ctx.createOscillator();
+      lfo.type = 'square';
+      lfo.frequency.value = 36 + rnd() * 22;
+      const lg = ctx.createGain();
+      lg.gain.value = 0.5;
+      lfo.connect(lg); lg.connect(am.gain);
+      const f1 = filt('bandpass', fA, 4), f2 = filt('bandpass', fB, 5);
+      const env = gainEnv(tt, 0.008, 0.9, dur);
+      o.connect(am); am.connect(f1); am.connect(f2); f1.connect(env); f2.connect(env); env.connect(out);
+      o.start(tt); o.stop(tt + dur + 0.05); lfo.start(tt); lfo.stop(tt + dur + 0.05);
+    }
+  }
+  // 虫の声（ホタルの周りの夜の音）
+  function cricket(out, t, amp) {
+    const f = 4100 + rnd() * 1000;
+    const n = 3 + ((rnd() * 3) | 0);
+    for (let k = 0; k < n; k++) {
+      const tt = t + k * (0.04 + rnd() * 0.01);
+      const o = ctx.createOscillator();
+      o.frequency.value = f;
+      chain(o, gainEnv(tt, 0.004, amp, 0.022), out);
+      o.start(tt); o.stop(tt + 0.05);
+    }
+  }
+  // 水銀のしぶき「チリン」
+  function mercPlink(out, t, amp) {
+    ring(out, t, 1700 + rnd() * 2400, 0.05 + rnd() * 0.06, amp);
+    bubble(out, t, 900 + rnd() * 900, 0.03, amp * 0.6, 2.6);
+  }
+  // はちみつ・ナパームの「ドプッ」
+  function glug(out, t, amp) {
+    bubble(out, t, 85 + rnd() * 90, 0.1 + rnd() * 0.08, amp, 1.5 + rnd() * 0.6);
+    grain(out, t, brown, 'lowpass', 380, 0.8, 0.08, amp * 0.5);
+  }
+  // スポンジ「ジュワッ」
+  function squishSnd(x, amp) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.2, 0.6);
+    const sN = noise(pink, t, 0.2);
+    const bp = filt('bandpass', 350, 2.5);
+    bp.frequency.setValueAtTime(320, t);
+    bp.frequency.exponentialRampToValueAtTime(1300, t + 0.14);
+    chain(sN, bp, gainEnv(t, 0.01, amp, 0.16), out);
+    for (let k = 0; k < 3; k++) bubble(out, t + rnd() * 0.08, 400 + rnd() * 700, 0.02, amp * 0.25, 1.8);
+  }
+  // 急冷「ジュバッ！」
+  function quenchSnd(x, amp) {
+    const t = ctx.currentTime + 0.005;
+    const out = oneShotBus(panX(x), 0.35, 1.2);
+    const sN = noise(white, t, 0.6);
+    const hp = filt('highpass', 2400, 0.7);
+    hp.frequency.setValueAtTime(5000, t);
+    hp.frequency.exponentialRampToValueAtTime(1800, t + 0.5);
+    chain(sN, hp, gainEnv(t, 0.004, amp, 0.55), out);
+    grain(out, t, brown, 'lowpass', 300, 0.7, 0.15, amp * 0.6);
+    for (let k = 0; k < 5; k++) bubble(out, t + rnd() * 0.3, 200 + rnd() * 500, 0.04, amp * 0.25, 2);
+  }
+
   /* ---- 環境音レイヤー ---- */
   function buildLayers() {
     L.fire = persistentBus(0.25);
@@ -3507,6 +4426,160 @@ const SFX = (() => {
     wg.gain.value = 0.06;
     chain(whine, wg, am);
     whine.start();
+
+    // ---- 追加レイヤー: 音源は必要な時だけ生成し、無音が続いたら停止する（lz参照） ----
+    L.gravel = persistentBus(0.18);
+    L.oneshot = persistentBus(0.3);
+    L.night = persistentBus(0.4);
+    // ジュワジュワ（中和・ナトリウム・砂糖が溶ける）
+    L.fizz = persistentBus(0.15);
+    L.fizzGran = ctx.createGain();
+    L.fizzLvl = level();
+    chain(L.fizzGran, L.fizzLvl, L.fizz.in);
+    L.mkFizz = () => { const a = loopSrc(white); chain(a, filt('highpass', 4500, 0.7), L.fizzGran); return [a]; };
+    // テルミットの轟音
+    L.therm = persistentBus(0.28);
+    L.thermGran = ctx.createGain();
+    L.thermLvl = level();
+    chain(L.thermGran, L.thermLvl, L.therm.in);
+    L.thermLow = level();
+    L.thermLow.connect(L.therm.in);
+    L.mkTherm = () => {
+      const a = loopSrc(white), b = loopSrc(brown);
+      chain(a, filt('bandpass', 2200, 0.6), L.thermGran);
+      chain(b, filt('lowpass', 300, 0.7), L.thermLow);
+      return [a, b];
+    };
+    // 導火線のシュシュシュ
+    L.fuseH = persistentBus(0.15);
+    L.fuseGran = ctx.createGain();
+    L.fuseLvl = level();
+    chain(L.fuseGran, L.fuseLvl, L.fuseH.in);
+    L.mkFuse = () => { const a = loopSrc(pink); chain(a, filt('bandpass', 3600, 0.9), L.fuseGran); return [a]; };
+    // ドライアイスの昇華
+    L.subl = persistentBus(0.2);
+    L.sublLvl = level();
+    L.sublLvl.connect(L.subl.in);
+    L.mkSubl = () => { const a = loopSrc(pink); chain(a, filt('highpass', 2600, 0.7), filt('lowpass', 9000, 0.7), L.sublLvl); return [a]; };
+    // 雨
+    L.rain = persistentBus(0.3);
+    L.rainLvl = level();
+    L.rainLvl.connect(L.rain.in);
+    L.rainLow = level();
+    L.rainLow.connect(L.rain.in);
+    L.mkRain = () => {
+      const a = loopSrc(pink), b = loopSrc(brown);
+      chain(a, filt('bandpass', 2800, 0.45), L.rainLvl);
+      chain(b, filt('lowpass', 500, 0.6), L.rainLow);
+      return [a, b];
+    };
+    // プラズマ（ブーン＋バチバチ）
+    L.plasma = persistentBus(0.2);
+    L.plasmaLvl = level();
+    L.plasmaLvl.connect(L.plasma.in);
+    L.mkPlasma = () => {
+      const po = ctx.createOscillator();
+      po.type = 'sawtooth'; po.frequency.value = 60;
+      const po2 = ctx.createOscillator();
+      po2.type = 'square'; po2.frequency.value = 180.6;
+      const pg2 = ctx.createGain(); pg2.gain.value = 0.3;
+      const pf = filt('bandpass', 900, 1.6);
+      po.connect(pf); po2.connect(pg2); pg2.connect(pf);
+      pf.connect(L.plasmaLvl);
+      po.start(); po2.start();
+      return [po, po2];
+    };
+    // ネオン管のジー音
+    L.neon = persistentBus(0.06);
+    L.neonLvl = level();
+    L.neonLvl.connect(L.neon.in);
+    L.mkNeon = () => {
+      const no = ctx.createOscillator();
+      no.type = 'square'; no.frequency.value = 120;
+      chain(no, filt('lowpass', 1800, 0.8), filt('peaking', 960, 4), L.neonLvl);
+      no.start();
+      return [no];
+    };
+    // ハチの群れ（ブンブン）
+    L.bee = persistentBus(0.12);
+    L.beeLvl = level();
+    L.beeAm = ctx.createGain();
+    L.beeAm.gain.value = 0.7;
+    {
+      const bf = filt('bandpass', 520, 1.2);
+      const bf2 = filt('peaking', 1400, 2); bf2.gain.value = 5;
+      chain(L.beeAm, bf, bf2, L.beeLvl, L.bee.in);
+    }
+    L.beeOsc = [];
+    L.mkBee = () => {
+      const flut = ctx.createOscillator();
+      flut.frequency.value = 11;
+      const fg = ctx.createGain(); fg.gain.value = 0.3;
+      flut.connect(fg); fg.connect(L.beeAm.gain); flut.start();
+      const srcs = [flut, fg];
+      L.beeOsc = [];
+      for (const f of [196, 221, 247]) {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth'; o.frequency.value = f;
+        const og = ctx.createGain(); og.gain.value = 0.33;
+        o.connect(og); og.connect(L.beeAm); o.start();
+        L.beeOsc.push({ o, f });
+        srcs.push(o);
+      }
+      return srcs;
+    };
+    // ブザー（16音のペンタトニック音階）: 鳴っている音だけ発振器を作る
+    L.bz = persistentBus(0.22);
+    L.bzVoice = [];
+    L.mkBz = [];
+    {
+      const bzLP = filt('lowpass', 3400, 0.7);
+      bzLP.connect(L.bz.in);
+      L.bzVibG = ctx.createGain();
+      L.bzVibG.gain.value = 3;
+      L.mkBzVib = () => { const v = ctx.createOscillator(); v.frequency.value = 5.2; v.connect(L.bzVibG); v.start(); return [v]; };
+      const PENT = [0, 2, 4, 7, 9];
+      for (let k = 0; k < BZ_N; k++) {
+        const semi = 12 * Math.floor(k / 5) + PENT[k % 5];
+        const f = 220 * Math.pow(2, semi / 12);
+        const g = level();
+        g.connect(bzLP);
+        L.bzVoice.push(g);
+        L.mkBz.push(() => {
+          const o = ctx.createOscillator();
+          o.type = 'square'; o.frequency.value = f;
+          const o2 = ctx.createOscillator();
+          o2.type = 'triangle'; o2.frequency.value = f * 2.004;
+          const og2 = ctx.createGain(); og2.gain.value = 0.5;
+          L.bzVibG.connect(o.frequency);
+          o.connect(g); o2.connect(og2); og2.connect(g);
+          o.start(); o2.start();
+          const unhook = { stop() {}, disconnect() { L.bzVibG.disconnect(o.frequency); } };
+          return [o, o2, unhook];
+        });
+      }
+    }
+  }
+
+  // 遅延生成レイヤー: want の間だけ音源を動かし、無音が2.5秒続いたら止めて CPU を節約
+  const LZ = {};
+  let lzDt = 0.016;
+  function lz(key, want, make) {
+    let st = LZ[key];
+    if (!st) st = LZ[key] = { srcs: null, idle: 0 };
+    if (want) {
+      st.idle = 0;
+      if (!st.srcs) st.srcs = make();
+      return true;
+    }
+    if (st.srcs && (st.idle += lzDt) > 2.5) {
+      for (const n of st.srcs) {
+        try { if (n.stop) n.stop(); } catch (e) { /* 無視 */ }
+        try { n.disconnect(); } catch (e) { /* 無視 */ }
+      }
+      st.srcs = null;
+    }
+    return !!st.srcs;
   }
 
   function gran(param, t0, dt, steps, depth) {
@@ -3657,10 +4730,10 @@ const SFX = (() => {
     }
 
     // ジュージュー音
-    const sizN = ev.sizzle + ev.acid * 0.6 + ev.gp * 2;
+    const sizN = ev.sizzle + ev.acid * 0.6 + ev.gp * 2 + ev.quench * 3;
     const sz = sm('siz', sizN / dt);
     set(L.sizLvl.gain, amb ? Math.min(0.4, Math.sqrt(sz) / 45) : 0, 0.08);
-    if (sizN > 0) set(L.siz.pan, panX((ev.sizX + ev.acidX * 0.6 + ev.gpX * 2) / sizN), 0.2);
+    if (sizN > 0) set(L.siz.pan, panX((ev.sizX + ev.acidX * 0.6 + ev.gpX * 2 + ev.quenchX * 3) / sizN), 0.2);
     if (amb && sz > 0.5) gran(L.sizGran.gain, t0, dt, 4, 0.9);
 
     // 酸
@@ -3779,6 +4852,171 @@ const SFX = (() => {
         }
       }
     }
+
+    /* ---- 追加素材 ---- */
+    lzDt = dt;
+    // 花火: 打ち上げ・開花
+    if (ev.launch > 0 && now - last.launch > 0.06) {
+      launchSnd(ev.launchX / ev.launch);
+      last.launch = now;
+    }
+    if (ev.burst > 0) { pend.burstN += ev.burst; pend.burstX += ev.burstX; }
+    if (pend.burstN > 0 && now - last.burst > 0.09) {
+      fwBurst(pend.burstN, pend.burstX / pend.burstN);
+      pend.burstN = 0; pend.burstX = 0; last.burst = now;
+    }
+    // 雷
+    if (ev.thunder > 0 && now - last.thunder > 0.4) {
+      thunderSnd(ev.thunderX / ev.thunder);
+      last.thunder = now;
+    }
+    // 水素の爆燃
+    if (ev.hpop > 0 && now - last.hpop > 0.035) {
+      hpopSnd(ev.hpopX / ev.hpop, Math.min(0.5, 0.15 + Math.sqrt(ev.hpop) * 0.1));
+      last.hpop = now;
+    }
+    // 急冷
+    if (ev.quench > 0 && now - last.quench > 0.12) {
+      quenchSnd(ev.quenchX / ev.quench, Math.min(0.35, 0.08 + Math.sqrt(ev.quench) * 0.05));
+      last.quench = now;
+    }
+    // カエル
+    if (amb && ev.croak > 0 && now - last.croak > 0.12) {
+      croakSnd(ev.croakX / ev.croak);
+      last.croak = now;
+    }
+    // スポンジ
+    if (amb && ev.squish > 0.3 && now - last.squish > 0.15) {
+      squishSnd(ev.squishX / ev.squish, Math.min(0.3, 0.08 + ev.squish * 0.05));
+      last.squish = now;
+    }
+    // 水銀・はちみつの着水
+    if (amb && ev.merc > 0 && now - last.merc > 0.03) {
+      set(L.oneshot.pan, panX(ev.mercX / ev.merc), 0.03);
+      const n = Math.min(3, Math.ceil(Math.sqrt(ev.merc)));
+      for (let k = 0; k < n; k++) mercPlink(L.oneshot.in, at(), 0.04 + rnd() * 0.06);
+      last.merc = now;
+    }
+    if (amb && ev.honey > 0 && now - last.honey > 0.09) {
+      set(L.oneshot.pan, panX(ev.honeyX / ev.honey), 0.03);
+      glug(L.oneshot.in, at(), Math.min(0.3, 0.1 + ev.honey * 0.03));
+      last.honey = now;
+    }
+
+    // 砂利のカラカラ
+    const gr = sm('gravel', ev.gravel / dt);
+    if (ev.gravel > 0) set(L.gravel.pan, panX(ev.gravelX / ev.gravel), 0.15);
+    if (amb && gr > 0.5) {
+      const n = cnt(Math.min(70, Math.sqrt(gr) * 3.4) * dt);
+      for (let k = 0; k < n; k++) {
+        const t = at();
+        grain(L.gravel.in, t, white, 'bandpass', 900 + rnd() * 2800, 4 + rnd() * 5, 0.005 + rnd() * 0.012, 0.07 + rnd() * 0.14);
+        if (rnd() < 0.35) ring(L.gravel.in, t, 1300 + rnd() * 2600, 0.02 + rnd() * 0.035, 0.015 + rnd() * 0.03);
+        if (rnd() < 0.15) grain(L.gravel.in, t, brown, 'lowpass', 260, 0.8, 0.05, 0.12);
+      }
+    }
+
+    // ジュワジュワ（中和・ナトリウム）
+    const fz = sm('fizz', ev.fizz / dt);
+    lz('fizz', amb && fz > 0.05, L.mkFizz);
+    set(L.fizzLvl.gain, amb ? Math.min(0.3, Math.sqrt(fz) / 40) : 0, 0.08);
+    if (ev.fizz > 0) set(L.fizz.pan, panX(ev.fizzX / ev.fizz), 0.2);
+    if (amb && fz > 0.3) {
+      gran(L.fizzGran.gain, t0, dt, 4, 0.9);
+      const n = cnt(Math.min(60, Math.sqrt(fz) * 6) * dt);
+      for (let k = 0; k < n; k++) bubble(L.fizz.in, at(), 1800 + rnd() * 4500, 0.005 + rnd() * 0.012, 0.03 + rnd() * 0.06, 1.6);
+    }
+
+    // テルミット
+    const th = sm('therm', ev.therm / dt);
+    lz('therm', amb && th > 0.05, L.mkTherm);
+    set(L.thermLvl.gain, amb ? Math.min(0.5, Math.sqrt(th) / 22) : 0, 0.05);
+    set(L.thermLow.gain, amb ? Math.min(0.5, Math.sqrt(th) / 25) : 0, 0.08);
+    if (ev.therm > 0) set(L.therm.pan, panX(ev.thermX / ev.therm), 0.2);
+    if (amb && th > 0.5) {
+      gran(L.thermGran.gain, t0, dt, 6, 1.0);
+      const n = cnt(Math.min(120, Math.sqrt(th) * 9) * dt);
+      for (let k = 0; k < n; k++) {
+        grain(L.therm.in, at(), white, 'bandpass', 1500 + rnd() * 6000, 1 + rnd() * 2, 0.002 + rnd() * 0.006, 0.1 + rnd() * 0.3);
+      }
+    }
+
+    // 導火線
+    const fu = sm('fuse', ev.fuse / dt);
+    lz('fuse', amb && fu > 0.05, L.mkFuse);
+    set(L.fuseLvl.gain, amb ? Math.min(0.22, Math.sqrt(fu) / 30) : 0, 0.05);
+    if (ev.fuse > 0) set(L.fuseH.pan, panX(ev.fuseX / ev.fuse), 0.1);
+    if (amb && fu > 0.5) {
+      gran(L.fuseGran.gain, t0, dt, 5, 1.0);
+      const n = cnt(Math.min(60, Math.sqrt(fu) * 7) * dt);
+      for (let k = 0; k < n; k++) grain(L.fuseH.in, at(), white, 'highpass', 4000 + rnd() * 4000, 1, 0.002 + rnd() * 0.004, 0.05 + rnd() * 0.12);
+    }
+
+    // ドライアイス
+    const sb = sm('subl', ev.subl / dt);
+    lz('subl', amb && sb > 0.05, L.mkSubl);
+    set(L.sublLvl.gain, amb ? Math.min(0.18, Math.sqrt(sb) / 50) : 0, 0.2);
+    if (ev.subl > 0) set(L.subl.pan, panX(ev.sublX / ev.subl), 0.3);
+    if (amb && sb > 4) {
+      const n = cnt(Math.min(20, Math.sqrt(sb) * 0.8) * dt);
+      for (let k = 0; k < n; k++) bubble(L.subl.in, at(), 150 + rnd() * 300, 0.05 + rnd() * 0.06, 0.05 + rnd() * 0.06, 1.8);
+    }
+
+    // 雨
+    const rn = sm('rain', ev.rain / dt);
+    lz('rain', amb && rn > 0.05, L.mkRain);
+    set(L.rainLvl.gain, amb ? Math.min(0.32, Math.sqrt(rn) / 26) : 0, 0.3);
+    set(L.rainLow.gain, amb ? Math.min(0.2, Math.sqrt(rn) / 50) : 0, 0.4);
+    if (st.cloud > 0) set(L.rain.pan, panX(st.cloudX) * 0.6, 0.6);
+    if (amb && rn > 0.5) {
+      const n = cnt(Math.min(90, Math.sqrt(rn) * 9) * dt);
+      for (let k = 0; k < n; k++) {
+        const t = at();
+        if (rnd() < 0.7) grain(L.rain.in, t, white, 'bandpass', 2200 + rnd() * 5000, 2 + rnd() * 3, 0.002 + rnd() * 0.005, 0.03 + rnd() * 0.08);
+        else bubble(L.rain.in, t, 900 + rnd() * 1800, 0.01 + rnd() * 0.02, 0.02 + rnd() * 0.04, 1.9);
+      }
+    }
+
+    // プラズマ
+    lz('plasma', amb && st.plasma > 0, L.mkPlasma);
+    set(L.plasmaLvl.gain, amb && st.plasma > 0 ? Math.min(0.12, 0.02 + Math.sqrt(st.plasma) / 120) : 0, 0.08);
+    if (st.plasma > 0) {
+      set(L.plasma.pan, panX(st.plasmaX), 0.2);
+      if (amb) {
+        const n = cnt(Math.min(40, Math.sqrt(st.plasma) * 3) * dt);
+        for (let k = 0; k < n; k++) grain(L.plasma.in, at(), white, 'bandpass', 3000 + rnd() * 5000, 2, 0.002 + rnd() * 0.004, 0.06 + rnd() * 0.12);
+      }
+    }
+
+    // ネオン
+    lz('neon', dev && st.neon > 0.5, L.mkNeon);
+    set(L.neonLvl.gain, dev && st.neon > 0.5 ? Math.min(0.05, 0.012 + Math.sqrt(st.neon) / 600) : 0, 0.1);
+    if (st.neon > 0.5) set(L.neon.pan, panX(st.neonX), 0.3);
+
+    // ハチ
+    const beeOn = lz('bee', amb && st.bee > 0, L.mkBee);
+    set(L.beeLvl.gain, amb && st.bee > 0 ? Math.min(0.16, 0.03 + Math.sqrt(st.bee) * 0.012) : 0, 0.25);
+    if (st.bee > 0 && beeOn) {
+      set(L.bee.pan, panX(st.beeX), 0.4);
+      for (const b of L.beeOsc) set(b.o.frequency, b.f * (0.94 + rnd() * 0.12), 0.25);
+    }
+
+    // ホタルの夜（虫の声）
+    if (amb && st.firefly > 0) {
+      set(L.night.pan, panX(st.fireflyX) * 0.7, 0.6);
+      const n = cnt(Math.min(5, 0.6 + Math.sqrt(st.firefly) * 0.35) * dt);
+      for (let k = 0; k < n; k++) cricket(L.night.in, at(), 0.012 + rnd() * 0.02);
+    }
+
+    // ブザー（音階）
+    let bzW = 0, bzX = 0;
+    for (let k = 0; k < BZ_N; k++) {
+      const c = st.bz[k], on = dev && c > 0.1;
+      if (lz('bz' + k, on, L.mkBz[k])) set(L.bzVoice[k].gain, on ? Math.min(0.06, 0.022 + Math.sqrt(c) * 0.004) : 0, 0.012);
+      bzW += c; bzX += st.bzX[k];
+    }
+    lz('bzvib', dev && bzW > 0.1, L.mkBzVib);
+    if (bzW > 0) set(L.bz.pan, panX(bzX / bzW), 0.1);
   }
 
   function ui(kind) {
@@ -3968,6 +5206,14 @@ const GLR = (() => {
     const int T_FISH = ${FISH};
     const int T_BIRD = ${BIRD};
     const int T_CORPSE = ${CORPSE};
+    const int T_FIRST_NEW = ${FIRST_NEW};
+    ${EL.slice(FIRST_NEW).map(e => `const int T_${e.key} = ${e.id};`).join('\n    ')}
+    uniform vec3 uMatCol[${NT}];
+    vec3 matLin(int t) { return uMatCol[clamp(t, 0, ${NT - 1})]; }
+    vec3 hue2rgb(float h) {
+      return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+    }
+    vec3 emberCol(float h) { vec3 c = hue2rgb(h); return mix(c * c, vec3(1.0), 0.06); }
   `;
 
   const GLSL_NOISE = `
@@ -4033,28 +5279,29 @@ const GLR = (() => {
     }
   `;
 
+  // 素材分類はビットマスク定数で判定（長い == 比較チェーンを避ける）
+  const maskWords = ids => {
+    const m = [0, 0, 0, 0];
+    for (const id of ids) m[id >> 5] = (m[id >> 5] | (1 << (id & 31))) >>> 0;
+    return m.map(v => `${v >>> 0}u`).join(', ');
+  };
+  const LIQ_IDS = EL.filter(e => e.kind === K_LIQUID).map(e => e.id);
+  const GAS_IDS = EL.filter(e => e.kind === K_GAS).map(e => e.id);
+  const REF_IDS = [GLASS, BGLASS, ICE, DIAMOND];
+  const OPQ_IDS = EL.filter(e => e.id !== EMPTY && e.kind !== K_LIQUID && e.kind !== K_GAS && !REF_IDS.includes(e.id)).map(e => e.id);
+  const MAC_IDS = [WALL, METAL, GLASS, HEATER, COOLER, PUMP, VACUUM, SPOUT, DRAIN, C4, WIRE, BATTERY, TESLA, LAMP, COIL, INSULATOR, BUZZER, THERMO, GOLD];
+  const PWD_IDS = [SAND, SOIL, MUD, SALT, SNOW, SEED, ASH, BGLASS, GUNPOWDER, COAL, SAWDUST, GRAVEL, SUGAR, CLAY, CEMENT, RUST, THERMITE, SODIUM, FIREWORK];
   const GLSL_MAT_CLASS = `
-    bool isLiquidType(int t) {
-      return t == T_WATER || t == T_SALTWATER || t == T_OIL || t == T_ACID || t == T_LAVA || t == T_LN2 || t == T_NITRO;
+    bool inMask(int t, uvec4 m) {
+      uint w = t < 32 ? m.x : t < 64 ? m.y : t < 96 ? m.z : m.w;
+      return ((w >> uint(t & 31)) & 1u) != 0u;
     }
-    bool isGasType(int t) {
-      return t == T_STEAM || t == T_SMOKE || t == T_GAS || t == T_FIRE;
-    }
-    bool isRefractSolid(int t) {
-      return t == T_GLASS || t == T_BGLASS || t == T_ICE;
-    }
-    bool isOpaqueMatter(int t) {
-      return t != T_EMPTY && !isLiquidType(t) && !isGasType(t) && !isRefractSolid(t);
-    }
-    bool isMachined(int t) {
-      return t == T_WALL || t == T_METAL || t == T_GLASS || t == T_HEATER || t == T_COOLER ||
-             t == T_PUMP || t == T_VACUUM || t == T_SPOUT || t == T_DRAIN || t == T_C4 ||
-             t == T_WIRE || t == T_BATTERY || t == T_TESLA || t == T_LAMP || t == T_COIL || t == T_INSULATOR;
-    }
-    bool isPowderType(int t) {
-      return t == T_SAND || t == T_SOIL || t == T_MUD || t == T_SALT || t == T_SNOW ||
-             t == T_SEED || t == T_ASH || t == T_BGLASS || t == T_GUNPOWDER;
-    }
+    bool isLiquidType(int t) { return inMask(t, uvec4(${maskWords(LIQ_IDS)})); }
+    bool isGasType(int t) { return inMask(t, uvec4(${maskWords(GAS_IDS)})); }
+    bool isRefractSolid(int t) { return inMask(t, uvec4(${maskWords(REF_IDS)})); }
+    bool isOpaqueMatter(int t) { return inMask(t, uvec4(${maskWords(OPQ_IDS)})); }
+    bool isMachined(int t) { return inMask(t, uvec4(${maskWords(MAC_IDS)})); }
+    bool isPowderType(int t) { return inMask(t, uvec4(${maskWords(PWD_IDS)})); }
   `;
 
   const VS_QUAD = `#version 300 es
@@ -4469,11 +5716,24 @@ const GLR = (() => {
         em = blackbody(max(T, 440.0 + chg * 620.0)) * 1.15;
       } else if (t == T_ACID && lifeN < 0.85) {
         em = vec3(0.04, 0.16, 0.03);
+      } else if (t == T_EMBER) {
+        em = emberCol(cell.g) * (0.8 + 2.6 * lifeN);
+      } else if (t == T_PLASMA) {
+        float flk = 0.7 + 0.5 * vnoise(vec2(gp) * 0.9 + vec2(uTime * 21.0, -uTime * 15.0));
+        em = vec3(3.2, 2.3, 6.8) * flk;
+      } else if (t == T_NEON && chg > 0.05) {
+        em = vec3(7.0, 0.95, 0.55) * smoothstep(0.05, 0.6, chg);
+      } else if (t == T_FIREFLY) {
+        float ph = sin(uTime * 2.1 + cell.g * 47.0);
+        em = vec3(2.4, 4.2, 0.55) * smoothstep(0.45, 1.0, ph);
+      } else if (t == T_MOLTEN) {
+        float h = clamp((T - 1400.0) / 900.0, 0.2, 1.3);
+        em = vec3(3.8, 1.75, 0.45) * (0.6 + 0.7 * h);
       } else if (t != T_EMPTY && !isGasType(t) && T > 420.0) {
         em = blackbody(T) * 0.75;
       }
 
-      if (chg > 0.24 && t != T_LAMP && t != T_TESLA && t != T_COIL) {
+      if (chg > 0.24 && t != T_LAMP && t != T_TESLA && t != T_COIL && t != T_NEON && t != T_PLASMA) {
         float pulse = 0.65 + 0.5 * vnoise(vec2(gp) * 0.8 + uTime * 16.0);
         em = max(em, vec3(0.28, 1.15, 2.85) * pow(chg, 1.45) * pulse);
       }
@@ -4661,6 +5921,68 @@ const GLR = (() => {
       metal = 0.0;
       sss = 0.0;
       selfEm = vec3(0.0);
+      if (t >= T_FIRST_NEW) {
+        float gn = vnoise(gp * 1.3 + shade * 3.0) * 0.65 + vnoise(gp * 3.1) * 0.35;
+        albedo = matLin(t) * (0.72 + 0.42 * (gn * 0.6 + shade * 0.4));
+        float dx = vnoise((gp + vec2(0.25, 0.0)) * 1.3 + shade * 3.0) * 0.65 + vnoise((gp + vec2(0.25, 0.0)) * 3.1) * 0.35 - gn;
+        float dy = vnoise((gp + vec2(0.0, 0.25)) * 1.3 + shade * 3.0) * 0.65 + vnoise((gp + vec2(0.0, 0.25)) * 3.1) * 0.35 - gn;
+        bumpN = normalize(vec3(-dx * 1.2, -dy * 1.2, 1.0));
+        if (t == T_GOLD) {
+          float hair = vnoise(vec2(gp.x * 6.0, gp.y * 0.6));
+          albedo = mix(vec3(0.62, 0.40, 0.08), vec3(0.98, 0.78, 0.30), hair * 0.6 + shade * 0.4);
+          metal = 1.0; rough = 0.22; bumpN = vec3(0.0, 0.0, 1.0);
+        } else if (t == T_BRICK) {
+          vec2 bq = gp / vec2(6.0, 3.0);
+          bq.x += mod(floor(bq.y), 2.0) * 0.5;
+          vec2 bf = fract(bq);
+          float mortar = 1.0 - smoothstep(0.0, 0.12, min(min(bf.x, 1.0 - bf.x) * 2.0, min(bf.y, 1.0 - bf.y)));
+          albedo = mix(albedo, vec3(0.30, 0.29, 0.27), mortar);
+          rough = 0.9;
+        } else if (t == T_CONCRETE) {
+          float pit = smoothstep(0.82, 0.95, hash12(floor(gp * 2.0)));
+          albedo *= (1.0 - 0.45 * pit); rough = 0.85;
+        } else if (t == T_OBSIDIAN) {
+          rough = 0.08; metal = 0.15;
+          albedo = mix(vec3(0.010, 0.008, 0.016), vec3(0.05, 0.035, 0.08), gn);
+        } else if (t == T_MOLD) {
+          float sp = smoothstep(0.55, 0.85, vnoise(gp * 2.2 + shade * 7.0));
+          albedo = mix(albedo, vec3(0.45, 0.52, 0.32), sp * 0.6); rough = 0.95; sss = 0.3;
+        } else if (t == T_SPONGE) {
+          float pore = smoothstep(0.62, 0.78, worley(gp * 0.9).x);
+          float wetS = clamp(1.0 - lifeN, 0.0, 1.0);
+          albedo = mix(albedo, albedo * 0.18, pore);
+          albedo = mix(albedo, pow(max(albedo, vec3(0.001)), vec3(1.4)) * 0.55, wetS);
+          rough = 0.9 - wetS * 0.6; sss = 0.25;
+        } else if (t == T_DRYICE) {
+          rough = 0.55; sss = 0.7;
+        } else if (t == T_FUSE) {
+          float braid = sin((gp.x + gp.y) * 2.2) * 0.5 + 0.5;
+          albedo *= 0.7 + 0.5 * braid;
+          if (lifeN < 0.99) selfEm += vec3(4.0, 1.4, 0.2);
+        } else if (t == T_BUZZER) {
+          float grill = step(0.5, fract(gp.x * 0.5)) * step(0.5, fract(gp.y * 0.5));
+          albedo = mix(vec3(0.05, 0.05, 0.06), vec3(0.20, 0.21, 0.24), grill);
+          metal = 0.5; rough = 0.4;
+          if (chg > 0.14) selfEm += vec3(0.35, 1.2, 0.5) * chg;
+        } else if (t == T_THERMO) {
+          albedo = mix(vec3(0.10, 0.04, 0.03), vec3(0.32, 0.12, 0.08), gn);
+          if (T > 80.0) selfEm += vec3(1.6, 0.25, 0.05);
+          metal = 0.3;
+        } else if (t == T_FIREFLY) {
+          float ph = sin(uTime * 2.1 + shade * 47.0);
+          selfEm += vec3(2.4, 4.2, 0.55) * smoothstep(0.45, 1.0, ph);
+        } else if (t == T_SUGAR || t == T_SODIUM) {
+          float facet = hash12(floor(gp * 3.8) + floor(shade * 19.0));
+          albedo *= 0.85 + 0.3 * facet; rough = 0.25; sss = 0.3;
+        } else if (t == T_COAL) {
+          rough = 0.35; metal = 0.15;
+          float glint = smoothstep(0.9, 0.99, hash12(floor(gp * 3.0) + floor(shade * 11.0)));
+          albedo += glint * 0.15;
+        } else if (t == T_FIREWORK) {
+          albedo = hue2rgb(shade) * 0.55 + 0.05;
+          rough = 0.5;
+        }
+      }
 
       if (t == T_WALL) {
         vec2 b = fract(gp / vec2(8.0, 4.0));
@@ -5168,6 +6490,8 @@ const GLR = (() => {
       vec2 liqVelAcc = vec2(0.0);
       float liqTempAcc = 0.0, liqDepthAcc = 0.0, liqShadeAcc = 0.0, liqWeightAcc = 0.0;
       float fireLifeAcc = 0.0, fireWAcc = 0.0;
+      float xgOcc = 0.0;
+      vec3 xgCol = vec3(0.0), xgEm = vec3(0.0);
 
       for (int dy = -2; dy <= 2; dy++) {
         for (int dx = -2; dx <= 2; dx++) {
@@ -5219,10 +6543,25 @@ const GLR = (() => {
             steamOcc += exp(-d2 * 0.46);
           } else if (nt == T_GAS) {
             gasOcc += exp(-d2 * 0.45);
+          } else if (nt == T_EMBER) {
+            xgEm += emberCol(cTex.g) * (0.6 + 2.2 * cTex.b) * exp(-d2 * 1.7);
+          } else if (nt == T_PLASMA) {
+            xgEm += vec3(3.0, 2.2, 6.6) * exp(-d2 * 0.9) * (0.7 + 0.5 * vnoise(center * 0.9 + uTime * 18.0));
+          } else if (isGasType(nt) && nt >= T_FIRST_NEW) {
+            float dens = nt == T_CLOUD ? 1.0 : nt == T_POISON ? 0.6 : nt == T_CO2 ? 0.3 : nt == T_NEON ? 0.22 : 0.1;
+            float wg = exp(-d2 * 0.45) * dens;
+            xgOcc += wg;
+            xgCol += matLin(nt) * wg;
+            if (nt == T_NEON) {
+              float nc = decodeCharge(cTex.a);
+              if (nc > 0.05) xgEm += vec3(6.5, 0.9, 0.5) * smoothstep(0.05, 0.6, nc) * exp(-d2 * 0.6);
+            }
           }
 
           if ((nt == T_LN2 || nt == T_COOLER) && pTex.r < -90.0) {
             steamOcc += exp(-d2 * 0.48) * 0.42;
+          } else if (nt == T_DRYICE) {
+            steamOcc += exp(-d2 * 0.48) * 0.3;
           }
         }
       }
@@ -5315,7 +6654,9 @@ const GLR = (() => {
         float lDepth = max(0.0, liqDepthAcc * invW);
         float lShade = liqShadeAcc * invW;
 
-        if (bestLiqType == T_LAVA) {
+        if (bestLiqType == T_LAVA || bestLiqType == T_MOLTEN) {
+          bool mol = bestLiqType == T_MOLTEN;
+          if (mol) lTemp -= 500.0;
           vec2 flowP = gp * 0.34 - lVel * 0.15 + vec2(sin(uTime * 0.25) * 0.3, uTime * 0.12);
           vec2 w = worley(flowP * 1.35 + fbm(flowP) * 0.85);
           float crack = smoothstep(0.24, 0.02, w.y - w.x);
@@ -5323,6 +6664,7 @@ const GLR = (() => {
           float magmaShow = clamp(crack * (0.65 + 0.55 * hotFactor) + pow(hotFactor, 2.2) * 0.42, 0.0, 1.2);
           vec3 crustCol = vec3(0.045, 0.038, 0.036) * (0.8 + 0.4 * fbm(flowP * 4.0));
           vec3 magmaCol = mix(vec3(2.2, 0.28, 0.02), vec3(5.4, 2.4, 0.48), clamp(magmaShow * hotFactor, 0.0, 1.0));
+          if (mol) { magmaCol = mix(vec3(4.2, 1.6, 0.35), vec3(7.5, 5.2, 2.4), clamp(hotFactor, 0.0, 1.0)); magmaShow = max(magmaShow, 0.75); }
           float surfEdge = 1.0 - smoothstep(0.44, 0.82, liqOcc);
           vec3 lavaOut = mix(crustCol + vec3(0.55, 0.06, 0.01) * hotFactor, magmaCol, magmaShow);
           lavaOut += vec3(1.2, 0.35, 0.05) * surfEdge * hotFactor;
@@ -5363,6 +6705,14 @@ const GLR = (() => {
             sigma = vec3(0.022, 0.014, 0.075);
             inScatter = vec3(0.10, 0.125, 0.024);
             iorScale = 0.019;
+          } else if (bestLiqType >= T_FIRST_NEW) {
+            vec3 mc = pow(matLin(bestLiqType), vec3(1.0 / 2.2));
+            sigma = (vec3(1.0) - mc) * 0.09 + 0.004;
+            inScatter = matLin(bestLiqType) * 0.32;
+            if (bestLiqType == T_HONEY) { sigma *= 1.5; specPow = 120.0; iorScale = 0.024; }
+            else if (bestLiqType == T_NAPALM) { sigma *= 1.9; specPow = 110.0; }
+            else if (bestLiqType == T_MERCURY) { sigma = vec3(0.9); inScatter = vec3(0.30, 0.31, 0.34); specPow = 280.0; }
+            else if (bestLiqType == T_ALCOHOL) { sigma = vec3(0.004, 0.003, 0.002); iorScale = 0.014; }
           }
 
           vec2 liqRefOff = -lN.xy * iorScale * (0.45 + 0.55 * min(1.0, liqOcc));
@@ -5389,6 +6739,7 @@ const GLR = (() => {
           float meniscusRim = smoothstep(0.58, 0.44, liqOcc) * smoothstep(0.39, 0.45, liqOcc);
           float spec = pow(max(0.0, dot(lN, normalize(L + V))), specPow) * 2.5;
           liqCol += sunCol * spec * sunVis + envReflection(vec3(0.0, -0.85, 0.52)) * (meniscusRim * 0.42 + topMeniscus * 0.24);
+          if (bestLiqType == T_MERCURY) liqCol = mix(liqCol, refl * vec3(0.80, 0.82, 0.88) + vec3(0.05) + sunCol * spec * sunVis * 1.5, 0.72);
 
           float boilFoam = (bestLiqType == T_WATER || bestLiqType == T_SALTWATER) ? smoothstep(88.0, 104.0, lTemp) * 0.55 : 0.0;
           float acidFizz = bestLiqType == T_ACID ? 0.24 : 0.0;
@@ -5432,6 +6783,16 @@ const GLR = (() => {
                       * (0.55 + 0.45 * sunVis) + radLight * 0.65;
           col = mix(col, stmCol, stmAlpha);
         }
+
+        float xg = clamp((xgOcc / wNormSum) * 2.0, 0.0, 1.0);
+        if (xg > 0.01) {
+          vec3 xc = xgCol / max(xgOcc, 0.0001);
+          vec2 cp = gp * 0.34 + vec2(uTime * 0.18, -uTime * 0.25);
+          float cl = fbm(cp) * 0.7 + vnoise(cp * 2.4) * 0.3;
+          vec3 xLit = xc * (uEnv == 2 ? 0.4 : 1.0) * (0.5 + 0.5 * sunVis) + radLight * 0.55;
+          col = mix(col, xLit, clamp(smoothstep(0.05, 0.8, xg * (0.5 + 0.75 * cl)), 0.0, 0.88));
+        }
+        col += xgEm / wNormSum;
 
         float fir = (fireOcc / wNormSum) * 2.8;
         if (fir > 0.02) {
@@ -5602,6 +6963,8 @@ const GLR = (() => {
     return sh;
   }
 
+  const MATCOL_LIN = new Float32Array(NT * 3);
+  for (const e of EL) for (let c = 0; c < 3; c++) MATCOL_LIN[e.id * 3 + c] = Math.pow(e.color[c] / 255, 2.2);
   function link(name, vsSrc, fsSrc) {
     const vs = compile(name + '.vs', gl.VERTEX_SHADER, vsSrc);
     const fs = compile(name + '.fs', gl.FRAGMENT_SHADER, fsSrc);
@@ -5624,6 +6987,10 @@ const GLR = (() => {
     for (let i = 0; i < nu; i++) {
       const info = gl.getActiveUniform(p, i);
       u[info.name] = gl.getUniformLocation(p, info.name);
+    }
+    if (u['uMatCol[0]']) {
+      gl.useProgram(p);
+      gl.uniform3fv(u['uMatCol[0]'], MATCOL_LIN);
     }
     return { p, u };
   }
@@ -5894,6 +7261,9 @@ const GLR = (() => {
         if (t === FIRE) lifeByte = Math.min(255, (life[i] * 3.5) | 0);
         else if (t === SMOKE) lifeByte = Math.min(255, (life[i] * 1.6) | 0);
         else if (t === ACID) lifeByte = Math.min(255, life[i] * 50);
+        else if (t === EMBER) lifeByte = Math.min(255, life[i] * 5);
+        else if (t === SPONGE) lifeByte = 255 - Math.min(255, life[i] * 6);
+        else if (t === FUSE) lifeByte = life[i] > 0 ? 100 : 255;
 
         const o = i << 2;
         cellBytes[o] = t;
@@ -6242,6 +7612,29 @@ function render(nowSec = 0) {
           } else if (t === TESLA) {
             const flk = 0.5 + 0.5 * ((frame + x + y) & 3) / 3;
             r = Math.min(255, r + 40 * flk); g = Math.min(255, g + 70 * flk); b = Math.min(255, b + 110 * flk);
+          } else if (t === EMBER) {
+            const h = shade[i] / 255 * 6, f = Math.min(1, life[i] / 25);
+            const hr = Math.max(0, Math.min(1, Math.abs(h - 3) - 1)), hg = Math.max(0, Math.min(1, 2 - Math.abs(h - 2))), hb = Math.max(0, Math.min(1, 2 - Math.abs(h - 4)));
+            r = 12 + (200 * hr + 55) * f; g = 12 + (200 * hg + 55) * f; b = 18 + (200 * hb + 55) * f;
+          } else if (t === PLASMA) {
+            const flk = ((frame + x * 3 + y) & 3) / 3;
+            r = 200 + 55 * flk; g = 170 + 60 * flk; b = 255;
+          } else if (t === NEON && c > 0.05) {
+            const f = Math.min(1, c * 1.6);
+            r += (255 - r) * f; g += (70 - g) * f; b += (60 - b) * f;
+          } else if (t === FIREFLY) {
+            const ph = Math.sin(frame * 0.035 + shade[i] * 0.18);
+            if (ph > 0.4) { r = 230; g = 255; b = 120; } else { r = 60; g = 70; b = 30; }
+          } else if (t === FUSE && life[i] > 0) {
+            r = 255; g = 180; b = 60;
+          } else if (t === SPONGE && life[i] > 0) {
+            const f = Math.min(0.6, life[i] / 50);
+            r *= 1 - f; g *= 1 - f * 0.8; b *= 1 - f * 0.3;
+          } else if (t === FIREWORK) {
+            const h = shade[i] / 255 * 6;
+            r = 60 + 180 * Math.max(0, Math.min(1, Math.abs(h - 3) - 1));
+            g = 60 + 180 * Math.max(0, Math.min(1, 2 - Math.abs(h - 2)));
+            b = 60 + 180 * Math.max(0, Math.min(1, 2 - Math.abs(h - 4)));
           } else if (T > 450 && KIND[t] !== K_GAS) {
             const gl = Math.min(1, (T - 450) / 1300);
             r = r + (255 - r) * gl; g = g + (95 - g) * gl; b = b * (1 - gl);
@@ -6834,6 +8227,19 @@ function swatchCss(e) {
   if (e.id === LAMP) return 'background:radial-gradient(circle at 50% 45%,#fff8d0 0 32%,#d8c47a 60%,#706444 100%)';
   if (e.id === COIL) return 'background:repeating-linear-gradient(90deg,#4a3e3a 0 3px,#c86030 3px 6px)';
   if (e.id === INSULATOR) return 'background:repeating-linear-gradient(0deg,#23262e 0 3px,#353a46 3px 6px)';
+  if (e.id === EMBER) return 'background:radial-gradient(circle,#fff6c8 0 18%,#ffb43c 30%,#e0408c 55%,#3060ff 75%,#11151f 90%)';
+  if (e.id === PLASMA) return 'background:radial-gradient(circle at 50% 45%,#ffffff 0 15%,#c8a8ff 40%,#4a2a9a 85%)';
+  if (e.id === NEON) return 'background:radial-gradient(circle,#ffd0c8 0 18%,#ff5a50 45%,#4a1212 90%);box-shadow:inset 0 0 6px #ff5a50';
+  if (e.id === FIREWORK) return 'background:conic-gradient(#ff4060,#ffc040,#60ff80,#40a0ff,#c060ff,#ff4060)';
+  if (e.id === MOLTEN) return 'background:radial-gradient(circle at 35% 40%,#fff4c0,#ffb040 45%,#c04800)';
+  if (e.id === GOLD) return 'background:linear-gradient(135deg,#fff2b0,#e8b830 45%,#8a5e10)';
+  if (e.id === DIAMOND) return 'background:conic-gradient(from 45deg,#e8fbff,#a8e0ff,#ffffff,#c0f0ff,#e8fbff)';
+  if (e.id === MERCURY) return 'background:radial-gradient(circle at 35% 35%,#ffffff,#b8bfcc 40%,#4c5260)';
+  if (e.id === BRICK) return 'background:repeating-linear-gradient(0deg,#a04632 0 5px,#5a5048 5px 6px)';
+  if (e.id === BUZZER) return 'background:radial-gradient(circle,#c8d0e0 0 14%,#3e404a 18% 32%,#1a1c22 36% 50%,#3e404a 54%)';
+  if (e.id === THERMO) return 'background:linear-gradient(0deg,#ff5030 0 40%,#40302c 40%)';
+  if (e.id === FUSE) return 'background:repeating-linear-gradient(45deg,#6a5032 0 3px,#a07c50 3px 6px)';
+  if (e.id === CLOUD) return 'background:radial-gradient(circle at 40% 45%,#ffffff,#c8d0dc 50%,#6a7484 95%)';
   if (e.id === C4) return `background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.15)),${c};box-shadow:inset 0 -4px 0 rgba(200,40,30,.75)`;
   if (e.kind === K_POWDER) return `background-color:${c};background-image:radial-gradient(rgba(255,255,255,.25) 1px,transparent 1.4px),radial-gradient(rgba(0,0,0,.28) 1px,transparent 1.4px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px`;
   if (e.kind === K_LIQUID) return `background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 45%),${c}`;
@@ -7553,6 +8959,133 @@ const SCENES = {
       fillRect(224, H - 18, 234, H - 9, C4);
       fillRect(224, H - 24, 226, H - 19, WIRE);
     }
+  },
+
+  fireworks: {
+    msg: '花火大会: 左端の導火線に火がつき、順番に花火が打ち上がります。「花火」を置いて「点火」ツールで火をつけてもOK',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      fillRect(4, H - 9, 234, H - 9, FUSE);
+      const xs = [26, 54, 82, 110, 138, 166, 194, 222];
+      xs.forEach((x, k) => {
+        fillRect(x, H - 10, x + (k % 3 === 2 ? 2 : 1), H - 10, FIREWORK);
+      });
+      fillRect(4, H - 14, 6, H - 10, INSULATOR);
+      life[(H - 9) * W + 7] = 7;
+    }
+  },
+
+  music: {
+    msg: '音楽: 右の鍵盤（ブザー）は高さで音程が変わります。「放電・雷」ツールで叩いて演奏！テスラコイルも勝手に弾きます。左の小屋は熱センサーの火災報知器、中央はネオン管です',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      // 左: 木の小屋＋熱センサー火災報知器
+      fillRect(10, H - 42, 66, H - 40, WOOD);
+      fillRect(10, H - 39, 12, H - 9, WOOD);
+      fillRect(64, H - 39, 66, H - 9, WOOD);
+      fillRect(16, H - 9, 26, H - 9, HEATER);
+      fillRect(16, H - 13, 26, H - 10, COAL);
+      fillRect(16, H - 24, 26, H - 23, THERMO);
+      fillRect(21, H - 49, 22, H - 25, WIRE);
+      fillRect(21, H - 50, 77, H - 50, WIRE);
+      fillRect(76, 70, 77, H - 50, WIRE);
+      fillRect(78, 103, 81, 105, BUZZER);
+      fillRect(78, 83, 81, 85, BUZZER);
+      fillRect(78, 73, 81, 75, BUZZER);
+      // 中央: ネオン管
+      fillRect(100, 40, 150, 52, GLASS);
+      fillRect(101, 41, 149, 51, NEON);
+      fillRect(92, 44, 95, 48, BATTERY);
+      fillRect(96, 46, 100, 46, WIRE);
+      fillRect(155, 44, 158, 48, BATTERY);
+      fillRect(150, 46, 154, 46, WIRE);
+      // 右: 16音の鍵盤
+      for (let k = 1; k < BZ_N; k++) {
+        const cy = H - 1 - k * 10 - 5;
+        fillRect(196, cy - 1, 214 - (k & 1) * 4, cy, BUZZER);
+        fillRect(195, cy - 1, 195, cy, INSULATOR);
+      }
+      fillRect(228, 84, 229, 86, TESLA);
+      fillRect(226, 87, 231, 89, INSULATOR);
+    }
+  },
+
+  chem: {
+    msg: '化学実験: ナトリウム＋水、テルミット（電熱線で点火）、酸とアルカリの中和、水中のドライアイス、溶岩＋水で黒曜石',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      // ナトリウム＋水
+      fillRect(6, H - 40, 6, H - 9, GLASS);
+      fillRect(48, H - 40, 48, H - 9, GLASS);
+      fillRect(6, H - 9, 48, H - 9, GLASS);
+      fillRect(7, H - 30, 47, H - 10, WATER);
+      fillRect(22, H - 62, 30, H - 59, SODIUM);
+      // テルミット
+      fillRect(62, H - 18, 65, H - 9, BRICK);
+      fillRect(99, H - 18, 102, H - 9, BRICK);
+      fillRect(66, H - 14, 98, H - 9, WATER);
+      fillRect(60, H - 20, 104, H - 19, METAL);
+      fillRect(70, H - 28, 94, H - 21, THERMITE);
+      fillRect(80, H - 21, 84, H - 21, COIL);
+      fillRect(85, H - 21, 109, H - 21, WIRE);
+      fillRect(106, H - 20, 114, H - 9, BRICK);
+      fillRect(110, H - 24, 113, H - 22, BATTERY);
+      fillRect(110, H - 21, 113, H - 21, WIRE);
+      // 酸とアルカリ
+      fillRect(122, H - 36, 122, H - 9, GLASS);
+      fillRect(160, H - 36, 160, H - 9, GLASS);
+      fillRect(122, H - 9, 160, H - 9, GLASS);
+      fillRect(123, H - 22, 159, H - 10, ACID);
+      fillRect(136, H - 72, 146, H - 62, ALKALI);
+      // ドライアイス
+      fillRect(170, H - 32, 170, H - 9, GLASS);
+      fillRect(204, H - 32, 204, H - 9, GLASS);
+      fillRect(170, H - 9, 204, H - 9, GLASS);
+      fillRect(171, H - 26, 203, H - 10, WATER);
+      fillRect(181, H - 15, 193, H - 10, DRYICE);
+      // 溶岩＋水
+      fillRect(212, H - 18, 212, H - 9, STONE);
+      fillRect(238, H - 18, 238, H - 9, STONE);
+      fillRect(213, H - 14, 237, H - 9, WATER);
+      fillRect(218, H - 62, 232, H - 52, LAVA);
+    }
+  },
+
+  weather: {
+    msg: '天気と生き物: 雲から雨が降り、大きな雲は雷を落とします。池にはカエルとホタル、木の周りにはハチ。雲を冷やすと雪になります',
+    build() {
+      fillRect(0, H - 8, W - 1, H - 1, STONE);
+      fillRect(0, H - 30, W - 1, H - 9, SOIL);
+      fillRect(86, H - 30, 154, H - 9, STONE);
+      fillRect(90, H - 30, 150, H - 12, EMPTY);
+      fillRect(90, H - 24, 150, H - 12, WATER);
+      scatter(FISH, 8, 92, H - 22, 148, H - 13, t => t === WATER);
+      for (let x = 0; x < W; x++) {
+        if (x >= 84 && x <= 156) continue;
+        if (rnd() < 0.3) { const i = (H - 31) * W + x; place(i, PLANT); life[i] = 2 + ((rnd() * 6) | 0); }
+      }
+      fillRect(30, H - 62, 33, H - 31, WOOD);
+      for (let dy = -10; dy <= 10; dy++) {
+        for (let dx = -13; dx <= 13; dx++) {
+          if ((dx * dx) / 169 + (dy * dy) / 100 > 1) continue;
+          const x = 32 + dx, y = H - 70 + dy;
+          if (inb(x, y) && type[y * W + x] === EMPTY && rnd() < 0.85) place(y * W + x, PLANT);
+        }
+      }
+      fillRect(182, H - 33, 204, H - 31, WOOD);
+      scatter(MOLD, 10, 182, H - 33, 204, H - 31, t => t === WOOD);
+      scatter(BEE, 10, 12, H - 92, 56, H - 48, t => t === EMPTY);
+      scatter(FROG, 4, 76, H - 34, 88, H - 31, t => t === EMPTY);
+      scatter(FROG, 4, 152, H - 34, 164, H - 31, t => t === EMPTY);
+      scatter(FIREFLY, 14, 92, H - 64, 148, H - 32, t => t === EMPTY);
+      scatter(ANT, 12, 160, H - 34, 230, H - 31, t => t === EMPTY);
+      for (let y = 8; y <= 22; y++) {
+        for (let x = 40; x <= 204; x++) {
+          const ex = (x - 122) / 84, ey = (y - 15) / 8;
+          if (ex * ex + ey * ey <= 1 && rnd() < 0.75) place(y * W + x, CLOUD);
+        }
+      }
+    }
   }
 };
 
@@ -7606,7 +9139,7 @@ function updateStatus() {
   }
   $('fpsV').textContent = fps;
   $('cntV').textContent = particleCount.toLocaleString();
-  $('lifeV').textContent = (TC[ANT] + TC[WORM] + TC[FISH] + TC[BIRD]).toLocaleString();
+  $('lifeV').textContent = (TC[ANT] + TC[WORM] + TC[FISH] + TC[BIRD] + TC[FROG] + TC[BEE] + TC[FIREFLY] + TC[MOLD]).toLocaleString();
   $('rbV').textContent = b2Bodies.length.toLocaleString();
   if (sensorOn) updateGBadge();
 }
@@ -7624,7 +9157,9 @@ function windStats() {
 
 const audioState = {
   dt: 0, paused: false, ev: EV, fire: 0, fireX: 0, lava: 0, lavaX: 0,
-  heat: 0, heatX: 0, pump: 0, pumpX: 0, tesla: 0, teslaX: 0, bird: 0, birdX: 0, wind: null
+  heat: 0, heatX: 0, pump: 0, pumpX: 0, tesla: 0, teslaX: 0, bird: 0, birdX: 0, wind: null,
+  bee: 0, beeX: 0, firefly: 0, fireflyX: 0, cloud: 0, cloudX: 0, plasma: 0, plasmaX: 0,
+  neon: 0, neonX: 0, bz: BZ, bzX: BZX
 };
 const avgX = (a, b) => {
   const n = TC[a] + (b !== undefined ? TC[b] : 0);
@@ -7637,8 +9172,18 @@ function updateAudio(dtSec) {
     audioState.paused = S.paused;
     audioState.fire = TC[FIRE];
     audioState.fireX = avgX(FIRE);
-    audioState.lava = TC[LAVA];
-    audioState.lavaX = avgX(LAVA);
+    audioState.lava = TC[LAVA] + TC[MOLTEN] * 0.6;
+    audioState.lavaX = avgX(LAVA, MOLTEN);
+    audioState.bee = TC[BEE];
+    audioState.beeX = avgX(BEE);
+    audioState.firefly = TC[FIREFLY];
+    audioState.fireflyX = avgX(FIREFLY);
+    audioState.cloud = TC[CLOUD];
+    audioState.cloudX = avgX(CLOUD);
+    audioState.plasma = TC[PLASMA];
+    audioState.plasmaX = avgX(PLASMA);
+    audioState.neon = ELS.neon;
+    audioState.neonX = ELS.neon > 0 ? ELS.neonX / ELS.neon : W / 2;
     audioState.heat = TC[HEATER] + TC[COOLER];
     audioState.heatX = avgX(HEATER, COOLER);
     audioState.pump = TC[PUMP] + TC[VACUUM];
